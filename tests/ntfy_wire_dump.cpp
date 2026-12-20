@@ -14,7 +14,7 @@ namespace flat {
 const SiteRecord kSiteDb[] = {
     {1, 47002000, 11000000, 0x0300, SITE_SLOPE, "Alpha"},
     {2, 47004000, 11000000, 0x0300, SITE_SLOPE, "Br\xC3\xA4uhang \"S\xC3\xBC" "d\" \\ Gipfel"},
-    {3, 47006000, 11000000, 0xFFFF, SITE_SLOPE, "Neub\xC3\xBCrg"},
+    {3, 47006000, 11000000, 0xFFFF, SITE_SLOPE, "Fantasieberg"},
     {4, 47008000, 11000000, 0x0F00, SITE_SLOPE,
      "Gro\xC3\x9F" "er \xC3\x96lberg \xE2\x80\x93 S\xC3\xBC" "dwest-Startplatz <oben> & \"Wiese\" hinter der H\xC3\xBCtte"},
     {5, 47010000, 11000000, 0x0300, SITE_SLOPE, "E"}, {6, 47012000, 11000000, 0x0300, SITE_SLOPE, "F"},

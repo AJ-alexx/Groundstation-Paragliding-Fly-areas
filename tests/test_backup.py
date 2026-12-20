@@ -332,7 +332,7 @@ async function main() {
     [`widgetId${i}`]:String(47000+i),[`widgetStyle${i}`]:i%4,[`widgetUnit${i}`]:i%3,
     [`widgetMinutes${i}`]:360,[`widgetTimezone${i}`]:'Europe/Berlin'});
   // Example club IDs only; no club is built into the firmware.
-  Object.assign(c, {dhvClub1:'12852',dhvLabel1:'Mein Verein',dhvClub2:'-77',dhvLabel2:''});
+  Object.assign(c, {dhvClub1:'54321',dhvLabel1:'Mein Verein',dhvClub2:'-77',dhvLabel2:''});
   // Example site IDs only; no selection is built into the firmware.
   Object.assign(c, {sitesEnabled:true,sitesShowSlope:true,sitesShowTowing:false,sitesConsiderRain:true,sitesConsiderSunset:true,
     sitesRadius:300,sitesLimitsConfigured:true,
@@ -345,7 +345,7 @@ async function main() {
   assert.equal(backup.widgetId12, '47012');
   assert.equal(backup.sitesRadius, 300);
   assert.equal(backup.displayLabel6, 'Pilot 6');
-  assert.equal(backup.dhvClub1, '12852');
+  assert.equal(backup.dhvClub1, '54321');
   assert.equal(backup.dhvClub2, '-77');
   assert.deepEqual(backup.sitesChecked, [305419896]);
   assert.deepEqual(backup.sitesFavorites, [19088743,2309737967]);
@@ -431,7 +431,7 @@ async function main() {
   assert.equal(server.widgetId12,'47012');
   assert.equal(server.widgetId1,'47800');
   assert.equal(server.displayFavorite1,'FANET:ABC123');
-  assert.equal(server.dhvClub1,'12852'); // backups from before DHV-XC keep the clubs
+  assert.equal(server.dhvClub1,'54321'); // backups from before DHV-XC keep the clubs
   // ... and neither the web password nor the session.
   assert.deepEqual(serverAccess,backup.webAccess);
   assert.equal(auth.token,'session-1');
@@ -465,10 +465,10 @@ async function main() {
   await restoreBackup({dhvClub2:' 5 ',dhvLabel2:'Zweiter'});
   assert.deepEqual(savedGroups,['save_dhv']);
   assert.deepEqual([server.dhvClub1,server.dhvLabel1,server.dhvClub2,server.dhvLabel2],
-    ['12852','Mein Verein','5','Zweiter']);
+    ['54321','Mein Verein','5','Zweiter']);
   // One club alone is a complete configuration; the second can be switched off again.
   await restoreBackup({dhvClub2:'',dhvLabel2:''});
-  assert.deepEqual([server.dhvClub1,server.dhvClub2,server.dhvLabel2],['12852','','']);
+  assert.deepEqual([server.dhvClub1,server.dhvClub2,server.dhvLabel2],['54321','','']);
   // Partial site backups restore through save_sites and keep absent lists.
   savedGroups.length=0;
   await restoreBackup({sitesChecked:[7],sitesRadius:50});
@@ -536,8 +536,8 @@ async function main() {
       {displayClock:true,widgetMinutes12:31},
       {unknown:1},{_backupVersion:999,displayClock:true},[],null,{widgetId1:null},
       {flarmDutyProfile:4},{sta_password:'x'.repeat(64)},{dhvClub1:'Gleitschirmclub'},
-      {dhvClub1:12852},{dhvClub1:'12852&x=1'},{dhvClub2:'',dhvLabel2:'Name ohne ID'},
-      {dhvClub2:'12852'},{dhvClub3:'7'},{dhvLabel1:'x'.repeat(49)},
+      {dhvClub1:54321},{dhvClub1:'54321&x=1'},{dhvClub2:'',dhvLabel2:'Name ohne ID'},
+      {dhvClub2:'54321'},{dhvClub3:'7'},{dhvLabel1:'x'.repeat(49)},
       {webAccess:{salt:'bad',hash:'b'.repeat(64)}},
       {webAccess:{salt:'a'.repeat(32),hash:'0'.repeat(64)}},
       {webAccess:{salt:'a'.repeat(32),hash:'b'.repeat(63)+'g'}},

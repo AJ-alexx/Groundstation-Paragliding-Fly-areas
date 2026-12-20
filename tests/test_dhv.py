@@ -119,7 +119,7 @@ int main(int, char** argv) {
             binary = directory / "url"
             subprocess.run([*FLAGS, "-I", str(DISPLAY), str(directory / "url.cpp"),
                             str(DISPLAY / "dhv_model.cpp"), "-o", str(binary)], check=True)
-            for club in ("12852", "7", "-45"):
+            for club in ("54321", "7", "-45"):
                 firmware, limit = subprocess.run(
                     [str(binary), club], check=True, capture_output=True, text=True).stdout.split()
                 official = subprocess.run(["node", "-e", widget, "--", club, limit], check=True,
@@ -219,23 +219,23 @@ const ws = { readyState: 1, send: text => messages.push(JSON.parse(text)) };
 SOURCE
 assert(fields.dhvClubs.innerHTML.includes('Mein Verein 2'));
 assert(!fields.dhvClubs.innerHTML.includes('Mein Verein 3'));
-fields.dhvClub1.value = ' 12852 ';
+fields.dhvClub1.value = ' 54321 ';
 fields.dhvLabel1.value = ' Mein Verein ';
 save();
 assert.equal(prompts, 1);  // locked: ask for the password, send nothing
 assert.equal(messages.length, 0);
 locked = false;
 save();
-assert.deepEqual(messages[0], { cmd: 'save_dhv', dhvClub1: '12852', dhvLabel1: 'Mein Verein',
+assert.deepEqual(messages[0], { cmd: 'save_dhv', dhvClub1: '54321', dhvLabel1: 'Mein Verein',
   dhvClub2: '', dhvLabel2: '', auth: 'session-token' });
 assert.equal(toasts.length, 0);  // nothing is called saved before the station says so
 // The user keeps typing while the save is on its way.
 fields.dhvLabel1.value = 'Noch nicht gespeichert';
-onDhvConfig({ dhvClub1: '12852', dhvLabel1: 'Mein Verein', dhvClub2: '', dhvLabel2: '',
+onDhvConfig({ dhvClub1: '54321', dhvLabel1: 'Mein Verein', dhvClub2: '', dhvLabel2: '',
   dhvStatus1: 'Flugliste wird geladen',
   msg: 'DHV-XC-Einstellungen gespeichert' });
 assert.deepEqual(toasts, [['DHV-XC-Einstellungen gespeichert', undefined]]);
-assert.equal(fields.dhvClub1.value, '12852');
+assert.equal(fields.dhvClub1.value, '54321');
 assert.equal(fields.dhvLabel1.value, 'Noch nicht gespeichert');
 assert.equal(fields.dhvStatus1.textContent, 'Flugliste wird geladen');
 assert.equal(dhvDirty(), true);
@@ -246,7 +246,7 @@ onDhvStatus({ dhvStatus1: 'Verein laut DHV-XC: Testverein e.V. | 7 Fluege am 12.
 assert(fields.dhvStatus1.textContent.startsWith('Verein laut DHV-XC: Testverein'));
 assert.equal(fields.dhvLabel1.value, 'Mein Verein');
 for (const [field, value] of [['dhvClub1', 'Testverein'], ['dhvClub1', '12 852'], ['dhvClub1', '0'],
-    ['dhvClub2', '12852'], ['dhvLabel2', 'Name ohne ID'], ['dhvLabel1', 'x'.repeat(49)]]) {
+    ['dhvClub2', '54321'], ['dhvLabel2', 'Name ohne ID'], ['dhvLabel1', 'x'.repeat(49)]]) {
   const before = fields[field].value;
   fields[field].value = value;
   save();
@@ -279,7 +279,7 @@ assert.equal(messages.length, 1);
         self.assertIn("save_result(fd, doc, saved", handler)
         shipped = html + script + "".join(
             path.read_text() for path in sorted(DISPLAY.glob("dhv*")))
-        for club in ("12852", "Bamberg", "numidaddress"):
+        for club in ("54321", "Musterstadt", "dummyidparam"):
             self.assertNotIn(club, shipped)
 
 

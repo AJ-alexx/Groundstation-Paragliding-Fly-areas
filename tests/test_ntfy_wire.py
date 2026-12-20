@@ -190,7 +190,7 @@ class NtfyWireTest(unittest.TestCase):
         # Escaped characters of a site name arrive as they are stored.
         self.assertIn('Bräuhang "Süd" \\ Gipfel (', everything)
         self.assertIn('Großer Ölberg – Südwest-Startplatz <oben> & "Wiese" hinter der Hütte (', everything)
-        self.assertIn("Neubürg (", everything)
+        self.assertIn("Fantasieberg (", everything)
         for symbol in ("☀️", "🌤️", "⛅", "☁️", "🌫️", "🌧️", "🌨️", "🌦️", "⛈️", "❓"):
             self.assertIn(symbol, everything)
 

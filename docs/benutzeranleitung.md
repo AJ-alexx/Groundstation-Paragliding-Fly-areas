@@ -1559,7 +1559,7 @@ zeigt, **woher der Wind kommen muss**, nicht die geografische Lage des Gelaendes
 Leere Richtungen bleiben frei, ohne zusaetzliche Meldungen.
 
 Die Windrose umfasst genau eine Seite. Neben jedem angezeigten Namen steht
-der gespeicherte Startbereich, zum Beispiel `Neubuerg NO-SW`, ohne schwarzen
+der gespeicherte Startbereich, zum Beispiel `Fantasieberg NO-SW`, ohne schwarzen
 Richtungskasten. Die Verbindungslinie beginnt in der Mitte des laengsten
 zusammenhaengenden Startbereichs. Bei mehreren getrennten Bereichen zeigen die
 Boegen weiterhin alle Bereiche; die Linie verweist auf den laengsten.

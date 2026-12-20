@@ -359,12 +359,12 @@ const SiteRecord kSiteDb[] = {
   {0xF2CF1250u, 50592222, 8527222, 0x0020u, 1, "Naunheim OSO, SP Im Dippertal", 215},  // GS, OSO
   {0x2CC0B2B6u, 49248809, 12213463, 0x0400u, 0, "Nerping", 444},  // GS und HG, SW
   {0x6BFED6BEu, 50920323, 8078009, 0x4000u, 1, "Netphen SP", 360},  // GS, NW
-  {0x8A88F8CCu, 49891247, 11401758, 0x4005u, 0, "Neubürg", 578},  // GS und HG, N, NO, NW
-  {0x9BC75182u, 49891880, 11402610, 0x0004u, 1, "Neubürg Hochfläche, SP Neubürg NO", 578},  // GS und HG, NO
-  {0xC5A9F7ABu, 49891963, 11401678, 0x4000u, 1, "Neubürg Hochfläche, SP Neubürg NW", 578},  // GS und HG, NW
-  {0xD933CC08u, 49890523, 11401738, 0xFFFFu, 1, "Neubürg Hochfläche, SP Neubürg SO", 578},  // GS und HG, S-SSO
-  {0xB1DE22B2u, 49890530, 11400762, 0x0E00u, 1, "Neubürg Hochfläche, SP Neubürg SW", 578},  // GS und HG, SSW-WSW
-  {0x1CBA6C3Du, 49891471, 11401320, 0x1000u, 1, "Neubürg Hochfläche, SP Neubürg W", 578},  // GS und HG, W
+  {0x8A88F8CCu, 49891247, 11401758, 0x4005u, 0, "Fantasieberg", 578},  // GS und HG, N, NO, NW
+  {0x9BC75182u, 49891880, 11402610, 0x0004u, 1, "Fantasieberg Hochfläche, SP Fantasieberg NO", 578},  // GS und HG, NO
+  {0xC5A9F7ABu, 49891963, 11401678, 0x4000u, 1, "Fantasieberg Hochfläche, SP Fantasieberg NW", 578},  // GS und HG, NW
+  {0xD933CC08u, 49890523, 11401738, 0xFFFFu, 1, "Fantasieberg Hochfläche, SP Fantasieberg SO", 578},  // GS und HG, S-SSO
+  {0xB1DE22B2u, 49890530, 11400762, 0x0E00u, 1, "Fantasieberg Hochfläche, SP Fantasieberg SW", 578},  // GS und HG, SSW-WSW
+  {0x1CBA6C3Du, 49891471, 11401320, 0x1000u, 1, "Fantasieberg Hochfläche, SP Fantasieberg W", 578},  // GS und HG, W
   {0xD8B1C9BAu, 48418611, 12396389, 0x1010u, 0, "Neuhofer Graben", 467},  // GS und HG, O, W
   {0x83DAC5C8u, 50325750, 11269786, 0x0038u, 1, "Neukenroth SP", 481},  // GS und HG, ONO-OSO
   {0x18D5A272u, 50201572, 8167305, 0x0007u, 1, "Niederlibbach SP", 365},  // GS, N-NO

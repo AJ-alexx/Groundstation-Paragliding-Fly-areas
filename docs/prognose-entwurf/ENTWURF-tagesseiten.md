@@ -226,7 +226,7 @@ Vom Nutzer festgelegt, noch nicht umgesetzt. Wortlaut des Nutzers:
 > die abfrage im einstellungsbereich, Werbung wird zu Gruppenbilder, dort
 > kann man ganze gruppen weg und zuschalten, mit Wegschalten wird auch das
 > Gruppenbild nicht mehr angezeigt. unter den Gruppenbildern ist auch
-> Werbung eine Seite, das ist die Seite wo Breezedude und AJ976 steht.
+> Werbung eine Seite, das ist die Seite wo Breezedude und GS123 steht.
 > werden alle seiten deaktiviert, erscheint trotz ausgeschaltet doch die
 > Werbung seite. Uhr anzeigen wird ebenfalls dort zur Auswahl hinzugefügt,
 > ob man diese anzeigen oder nicht anzeigen lassen möchte, sowie wetter der
@@ -241,9 +241,9 @@ So verstanden:
   ausgeschaltete Gruppe erscheint gar nicht: weder ihr Gruppenbild noch
   ihre Inhaltsseiten, weder in der Automatik noch beim manuellen Blättern.
 - Im selben Abschnitt stehen einzelne Schalter für die Werbeseite
-  (Breezedude / AJ976), die Uhr und das Wetter der Bodenstation.
+  (Breezedude / GS123), die Uhr und das Wetter der Bodenstation.
 - **Werbeseite (vom Nutzer entschieden):** Ist Werbung eingeschaltet,
-  erscheint die Werbeseite (Breezedude / AJ976) als eigene Seite
+  erscheint die Werbeseite (Breezedude / GS123) als eigene Seite
   regelmäßig im Seitenumlauf. Sie ist dann auch beim manuellen Blättern
   erreichbar und lässt sich dort wie jede andere Seite fixieren. Ist
   Werbung ausgeschaltet, erscheint sie nur noch als Rückfall, wenn alle

@@ -295,11 +295,11 @@ int main() {
   assert(!nvsCommits && nvs.empty() && setting("dhvClub1").empty());
 
   // Saved means committed: both clubs survive a restart unchanged.
-  const char* both = "{\"dhvClub1\":\"12852\",\"dhvLabel1\":\"Mein Club\",\"dhvClub2\":\"-45\","
+  const char* both = "{\"dhvClub1\":\"54321\",\"dhvLabel1\":\"Mein Club\",\"dhvClub2\":\"-45\","
       "\"dhvLabel2\":\"G\\u00e4ste\",\"cmd\":\"save_dhv\"}";
   assert(save(both) && nvsCommits == 1 && nvs["config"].size() == sizeof(flat::DhvConfig));
   reboot();
-  assert(setting("dhvClub1") == "12852" && setting("dhvLabel1") == "Mein Club");
+  assert(setting("dhvClub1") == "54321" && setting("dhvLabel1") == "Mein Club");
   assert(setting("dhvClub2") == "-45" && setting("dhvLabel2") == "G\xC3\xA4ste");
   // A failed commit is reported and changes nothing, in NVS or in use.
   nvsWrites = false;
@@ -312,7 +312,7 @@ int main() {
   takeMutex = false;
   assert(!save(single, &error) && error.find("beschaeftigt") != std::string::npos);
   takeMutex = true;
-  assert(nvsCommits == 1 && setting("dhvClub1") == "12852" && setting("dhvClub2") == "-45");
+  assert(nvsCommits == 1 && setting("dhvClub1") == "54321" && setting("dhvClub2") == "-45");
 
   // No request without Internet, time, a running display, or during OTA.
   wifiConnected = false; dhvTick(); wifiConnected = true;
@@ -323,16 +323,16 @@ int main() {
   assert(requested.empty() && !cleanups);
   auto waiting = locked();
   assert(waiting.dhv.pages[0] == 1 && !waiting.dhv.clubs[0].data && !waiting.dhv.clubs[0].error[0]);
-  assert(!strcmp(waiting.dhv.clubs[0].id, "12852") && !strcmp(waiting.dhv.clubs[0].label, "Mein Club"));
+  assert(!strcmp(waiting.dhv.clubs[0].id, "54321") && !strcmp(waiting.dhv.clubs[0].label, "Mein Club"));
   dhvUnlock();
 
   // First club: seven flights on the newest day, complete after one request.
   answers.push_back(list(flights("2026-07-12", 7, 100, 90)+","+flights("2026-07-05", 3, 200, 50), 400));
   dhvTick();
   char url[flat::DHV_URL_CAPACITY];
-  assert(flat::dhvUrl("12852", 0, url, sizeof(url)));
+  assert(flat::dhvUrl("54321", 0, url, sizeof(url)));
   assert(requested.size() == 1 && requested[0] == url && cleanups == 1 && receiveTicks > 0);
-  assert(requested[0].find("&clubid=12852") != std::string::npos && !delays);
+  assert(requested[0].find("&clubid=54321") != std::string::npos && !delays);
   auto shown = locked();
   assert(shown.dhv.pages[0] == 2 && shown.dhv.pages[1] == 1);
   const auto& first = shown.dhv.clubs[0];
@@ -378,7 +378,7 @@ int main() {
   down.body = "<html>";
   answers.push_back(down);
   dhvTick();
-  assert(requested.size() == 5 && requested[4].find("&clubid=12852") != std::string::npos);
+  assert(requested.size() == 5 && requested[4].find("&clubid=54321") != std::string::npos);
   shown = locked();
   assert(shown.dhv.clubs[0].data && shown.dhv.clubs[0].data->latest == 7);
   assert(!strcmp(shown.dhv.clubs[0].error, "DHV-XC HTTP 503: Serverfehler"));

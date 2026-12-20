@@ -87,20 +87,11 @@ starker Hinweis, aber fuer sich allein kein Beweis, dass die Nummer genau
 diesen Verein filtert. Nennt die Antwort mehr als einen Verein, verwirft die
 Station sie vollstaendig und meldet `Liste nennt mehrere Vereine`.
 
-### Hinweis zur ID des 1. Bamberger Gleitschirm Club e.V.
+### Hinweis zu Vereins-IDs
 
-Fuer diesen Verein wurden `12852` und der URL-Parameter
-`numidaddress=-12852` genannt. Beides stammt aus der Auskunft eines
-KI-Assistenten und ist **unbestaetigt**:
-
-- `numidaddress` kommt weder in der offiziellen Komponente noch in einem der
-  unten genannten oeffentlichen Clients vor. Die Firmware sendet ihn nicht.
-- Ob `12852` die `club`-ID dieses Vereins ist, laesst sich nur wie oben
-  beschrieben am Geraet feststellen. Bis dahin ist es eine Vermutung.
-- In den hier erreichbaren oeffentlichen Quellen (GitHub-Codesuche, npm,
-  Websuche, auch nach der Vereinsseite) war keine ID des Vereins zu finden.
-  Eine in zwei GitHub-Projekten stehende `2` ist nur die Position in einer
-  alphabetischen Vereinsliste und keine DHV-XC-ID.
+Vereinsnamen und -IDs duerfen nur als Beispiel verwendet werden, wenn sie
+eindeutig als erfundene Daten gekennzeichnet sind. Eine reale Vereinszuordnung
+ohne verifizierte Quelle soll nicht in der Anleitung dokumentiert werden.
 
 ## Belegte Grundlage
 
