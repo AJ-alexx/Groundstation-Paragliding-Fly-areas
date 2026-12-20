@@ -1,5 +1,8 @@
 # Groundstation Paragliding Fly Areas
 
+**Herkunft:** Diese Bodenstation basiert auf der Bodenstations-Firmware von
+Breezedude und wurde darauf weiter aufgebaut.
+
 Diese Firmware liest Funkverkehr, stellt empfangene Daten auf einer Weboberfläche
 bereit und zeigt ausgewählte Informationen auf einem 800 × 480 Pixel großen
 E-Paper-Display an.
