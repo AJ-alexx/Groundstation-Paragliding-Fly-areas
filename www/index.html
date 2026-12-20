@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Breezedude Groundstation</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Before first paint, so the page never flashes in the wrong theme.
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') {
+        t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-row">
+    <div class="brand">
+      <img src="icon.png" width="34" height="34" alt="">
+      <div>
+        <div class="brand-name" id="hdrName">Groundstation</div>
+        <div class="brand-sub" id="hdrVersion">-</div>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill" id="pillWifi"><span class="dot"></span><span class="txt">WiFi</span></span>
+      <span class="pill" id="pillInternet"><span class="dot"></span><span class="txt">Internet</span></span>
+      <span class="pill" id="pillAprs"><span class="dot"></span><span class="txt">OGN</span></span>
+      <span class="pill" id="pillBreezedude"><span class="dot"></span><span class="txt">Breezedude</span></span>
+      <button class="pill lock-pill" id="lockBtn" hidden></button>
+      <button class="icon-btn" id="themeBtn" title="Switch theme" aria-label="Switch theme">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 10.5A6.5 6.5 0 0 1 5.5 2.5a6.5 6.5 0 1 0 8 8z"/></svg>
+      </button>
+    </div>
+  </div>
+  <nav class="tabs">
+    <a href="#dashboard" data-tab="dashboard">Dashboard</a>
+    <a href="#tools" data-tab="tools">Tools</a>
+    <a href="#settings" data-tab="settings">Settings</a>
+    <a href="#system" data-tab="system">System</a>
+  </nav>
+</header>
+
+<div class="offline" id="offline">Connection to the station lost - reconnecting…</div>
+
+<main>
+
+<!-- ================================================================ Dashboard -->
+<section class="tab" id="tab-dashboard">
+  <div class="banners" id="banners"></div>
+
+  <div class="grid grid-kpi">
+    <div class="card kpi">
+      <div class="kpi-label">Packets 24 h</div>
+      <div class="kpi-value" id="kpiPackets">-</div>
+      <div class="kpi-sub" id="kpiPacketsSub">&nbsp;</div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">Weather stations</div>
+      <div class="kpi-value" id="kpiStations">-</div>
+      <div class="kpi-sub" id="kpiStationsSub">&nbsp;</div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">Live traffic</div>
+      <div class="kpi-value" id="kpiTraffic">-</div>
+      <div class="kpi-sub" id="kpiTrafficSub">&nbsp;</div>
+    </div>
+    <div class="card kpi" id="kpiOgnCard" hidden>
+      <div class="kpi-label">OGN Favoriten</div>
+      <div class="kpi-value" id="kpiOgn">-</div>
+      <div class="kpi-sub" id="kpiOgnSub">&nbsp;</div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">Reception</div>
+      <div class="kpi-value" id="kpiSnr">-</div>
+      <div class="kpi-sub" id="kpiSnrSub">&nbsp;</div>
+    </div>
+    <div class="card kpi" id="kpiBatteryCard" hidden>
+      <div class="kpi-label">Battery</div>
+      <div class="kpi-value" id="kpiBattery">-</div>
+      <div class="kpi-sub" id="kpiBatterySub">&nbsp;</div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">Uptime</div>
+      <div class="kpi-value" id="kpiUptime">-</div>
+      <div class="kpi-sub" id="kpiUptimeSub">&nbsp;</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Weather stations</h2>
+      <span class="muted">Click a station for details</span>
+    </div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Station</th><th>Wind</th><th>Gust</th><th>Temp</th><th>Humidity</th>
+            <th>Pressure</th><th>Battery</th><th>Distance</th><th>Signal</th><th>Last seen</th>
+          </tr>
+        </thead>
+        <tbody id="weatherBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Live traffic</h2>
+      <span class="muted">Aircraft and ground trackers, last 5 min</span>
+    </div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Aircraft</th><th class="src-col">Source</th><th>Type</th><th>State</th><th>Distance</th>
+            <th>Altitude</th><th>Speed</th><th>Climb</th><th>Heading</th><th>Signal</th><th>Last seen</th>
+          </tr>
+        </thead>
+        <tbody id="trackingBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-head">
+        <h2>Activity, last 24 h</h2>
+        <div class="legend" id="activityLegend"></div>
+      </div>
+      <div class="chart" id="chartActivity"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Reception quality</h2>
+        <div class="legend">
+          <span><i class="line" style="background:var(--c-rssi)"></i>Packet RSSI</span>
+          <span><i class="line" style="background:var(--c-noise)"></i>Noise floor</span>
+          <span><i class="line" style="background:var(--c-snr)"></i>SNR</span>
+        </div>
+      </div>
+      <div class="chart" id="chartSignal"></div>
+      <div class="chart small" id="chartSnr"></div>
+      <div class="facts" id="qualityFacts"></div>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card" id="batteryCard" hidden>
+      <div class="card-head">
+        <h2>Battery</h2>
+        <div class="legend" id="batteryLegend"></div>
+      </div>
+      <div class="chart" id="chartBattery"></div>
+      <div class="facts" id="batteryFacts"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>WiFi signal, last 24 h</h2>
+        <div class="legend">
+          <span><i class="line" style="background:var(--c-rssi)"></i>Average</span>
+          <span><i class="line" style="background:var(--c-noise)"></i>Weakest</span>
+        </div>
+      </div>
+      <div class="chart" id="chartWifi"></div>
+      <div class="facts" id="wifiFacts"></div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ==================================================================== Tools -->
+<section class="tab" id="tab-tools">
+  <div class="card">
+    <div class="card-head">
+      <h2>Sensor firmware update</h2>
+      <span class="muted" id="otaLiveIdle">No transfer running</span>
+    </div>
+    <div id="otaLive" hidden>
+      <div class="ota-chips">
+        <span class="tag" id="otaLiveProgress">0 / 0</span>
+        <span class="tag" id="otaLiveSnr">SNR GS -</span>
+        <span class="tag" id="otaLiveDeviceSnr">SNR sensor -</span>
+        <span class="tag" id="otaLiveDeviceRssi">RSSI sensor -</span>
+        <span class="tag" id="otaLiveRetries">Retries -</span>
+        <span class="tag" id="otaLiveAckResends">ACK resends -</span>
+      </div>
+      <div class="progress"><div id="otaLiveBar"></div></div>
+      <div class="ota-chart">
+        <canvas id="otaLiveCanvas"></canvas>
+        <span class="ota-axis top">SNR at the station</span>
+        <span class="ota-axis bottom">SNR at the sensor</span>
+      </div>
+      <div class="ota-chart retry">
+        <canvas id="otaLiveRetryCanvas"></canvas>
+        <span class="ota-axis bottom">Retries / ACK resends</span>
+      </div>
+      <p class="hint" id="otaLiveStatus"></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Repeater analysis</h2>
+      <button id="repeatReset">Reset</button>
+    </div>
+    <p class="hint warn" id="repeatFskHint" hidden>This station also listens for FLARM / ADS-L and hears FANET
+      only part of the time, so it can miss a copy that was sent.</p>
+
+    <div class="section-title">Repeaters</div>
+    <div class="rp-cards" id="repeaterCards"></div>
+
+    <div class="section-title rt-head">
+      <span>Timeline</span>
+      <div class="seg" id="repeatWindow">
+        <button data-min="5">5 min</button>
+        <button data-min="15" class="active">15 min</button>
+        <button data-min="30">30 min</button>
+        <button data-min="60">60 min</button>
+      </div>
+    </div>
+    <div class="rt-legend">
+      <span class="rt-group">Color: type</span>
+      <span class="rt-key"><i class="rt-mark t-weather"></i>Weather</span>
+      <span class="rt-key"><i class="rt-mark t-name"></i>Name</span>
+      <span class="rt-key"><i class="rt-mark t-hw"></i>HW info</span>
+      <span class="rt-key"><i class="rt-mark t-track"></i>Tracking</span>
+      <span class="rt-sep"></span>
+      <span class="rt-group">Fill: forward flag</span>
+      <span class="rt-key"><i class="rt-mark t-track"></i>Filled: set, asks to be repeated</span>
+      <span class="rt-key"><i class="rt-mark t-track plain"></i>Outline: not set</span>
+      <span class="rt-sep"></span>
+      <span class="rt-group">Lanes: upper sender, lower repeated copy</span>
+      <span class="rt-key"><i class="rt-mark t-track multi"></i>Several copies</span>
+    </div>
+    <div class="rt" id="repeatTimeline"></div>
+
+    <div class="section-title">Senders</div>
+    <p class="hint">All FANET addresses from the dashboard, including pilots. Repeater statistics are
+      available only for senders still in the station's limited analysis cache.
+      FLARM / ADS-L-only addresses are not FANET addresses.</p>
+    <div class="table-wrap flat">
+      <table class="data">
+        <thead><tr>
+          <th>Sender</th><th>Repeat rate</th><th>Direct signal</th><th>Repeated signal</th><th>Delay</th>
+          <th title="A packet does not name its repeater; this comes from the repeater reports">Repeated by</th><th>Last</th>
+        </tr></thead>
+        <tbody id="repeatSourceBody"></tbody>
+      </table>
+    </div>
+
+    <details class="rt-list">
+      <summary>Packet list</summary>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr>
+            <th>Sender</th><th>Time</th><th>Type</th><th>Reception</th><th>Direct</th><th>Repeated</th><th>Delay</th>
+          </tr></thead>
+          <tbody id="repeatEventBody"></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>APRS / OGN console</h2>
+      <button id="clearAprsConsole">Clear</button>
+    </div>
+    <p class="hint warn" id="aprsOffHint" hidden>Sending to APRS / OGN is switched off in
+      <a href="#settings">Settings → Data sharing</a>, so nothing appears here.</p>
+    <textarea class="console" id="aprsConsole" readonly wrap="off"></textarea>
+  </div>
+</section>
+
+<!-- ================================================================= Settings -->
+<section class="tab" id="tab-settings">
+  <p class="banner" id="lockedHint" hidden>Read only - changes need the password.
+    <button type="button" id="lockedUnlockBtn">Unlock</button></p>
+  <div class="grid grid-2" id="settingsForm">
+
+    <div class="card">
+      <div class="card-head"><h2>Station</h2></div>
+      <div class="form-grid">
+        <div class="field full" id="fieldDeviceName">
+          <label for="deviceName">Name</label>
+          <input type="text" id="deviceName" maxlength="9" autocomplete="off">
+          <small class="error">3-9 characters, letters and digits only</small>
+        </div>
+        <div class="field">
+          <label for="lat">Latitude</label>
+          <input type="number" step="any" id="lat">
+        </div>
+        <div class="field">
+          <label for="lon">Longitude</label>
+          <input type="number" step="any" id="lon">
+        </div>
+        <div class="field">
+          <label for="elevation">Elevation (m MSL)</label>
+          <input type="number" step="1" id="elevation">
+        </div>
+        <div class="field">
+          <span class="field-label">&nbsp;</span>
+          <button type="button" id="mapBtn">Choose on map</button>
+        </div>
+      </div>
+
+      <p class="hint" id="setupHint" hidden>Set a name and the exact position first: OGN, Breezedude and FLARM stay off until then.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>WiFi</h2></div>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="sta_ssid">Network</label>
+          <div class="input-row">
+            <input type="text" id="sta_ssid" maxlength="63" autocomplete="off">
+            <button type="button" id="wifiScanBtn">Scan</button>
+          </div>
+          <select id="wifiScanResults" hidden></select>
+        </div>
+        <div class="field full">
+          <label for="sta_password">Password</label>
+          <div class="input-row">
+            <input type="password" id="sta_password" maxlength="63" autocomplete="off">
+            <button type="button" class="pw-toggle" data-for="sta_password">Show</button>
+          </div>
+        </div>
+      </div>
+      <div class="section-title" style="margin-top:16px">Access point</div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="ap_ssid">Name</label>
+          <input type="text" id="ap_ssid" maxlength="31" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="ap_password">Password</label>
+          <div class="input-row">
+            <input type="password" id="ap_password" maxlength="63" autocomplete="off">
+            <button type="button" class="pw-toggle" data-for="ap_password">Show</button>
+          </div>
+        </div>
+      </div>
+      <label class="check">
+        <input type="checkbox" id="keepAP">
+        <span class="text">Access Point (AP) always on<small>Do not use for solar powered stations</small></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="apAutoOff">
+        <span class="text">Turn on the AP for 3 minutes after a reboot or button press<small>It stays on as long as a device is connected</small></span>
+      </label>
+      <p class="hint">Without either option the AP opens only while the WiFi connection is down.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>ntfy-Nachrichten</h2></div>
+      <label class="check"><input type="checkbox" id="ntfyEnabled"><span class="text">ntfy aktivieren</span></label>
+      <p class="hint" id="ntfyStatus">ntfy startet</p>
+      <div class="field"><label for="ntfyServer">ntfy-Server</label>
+        <input id="ntfyServer" type="url" maxlength="192" value="https://ntfy.sh">
+        <small>HTTPS-Adresse ohne abschliessenden Schraegstrich.</small></div>
+      <div class="field"><label for="ntfyTopic">Abonniertes Thema</label>
+        <input id="ntfyTopic" maxlength="64" autocomplete="off">
+        <small>Buchstaben, Ziffern, Bindestrich und Unterstrich. In deiner ntfy-App dasselbe Thema abonnieren.</small></div>
+      <div class="field"><label for="ntfyToken">Zugriffstoken (optional)</label>
+        <div class="input-row"><input id="ntfyToken" type="password" maxlength="160" autocomplete="new-password" placeholder="Leer = gespeicherten Token behalten">
+          <button type="button" class="pw-toggle" data-for="ntfyToken">Show</button></div>
+        <small id="ntfyTokenHint">Falls verwendet: Lesen und Schreiben im Thema erlauben.</small></div>
+      <label class="check"><input type="checkbox" id="ntfyClearToken"><span class="text">Gespeicherten Token entfernen</span></label>
+      <p class="hint warn">Wer in dieses Thema schreiben darf, kann die Displayanzeige steuern.
+        Ein oeffentlicher Themenname ist kein Zugriffsschutz. Ein geschuetztes Thema verwenden.</p>
+      <details><summary>Befehle und Beispiele</summary>
+        <p><code>2.wechsel.Alles Gute Zum Geburtstag</code>: zwei Stunden lang jeweils 15 Sekunden im Wechsel mit der normalen Ansicht.</p>
+        <p><code>1,5.dauer.Dein Text</code>: anderthalb Stunden ausschliesslich den Text anzeigen.</p>
+        <p><code>Stopp</code> beendet die Nachricht. <code>Hilfe</code> erklaert die Befehle im selben Thema.
+          Empfangsbestaetigungen kommen ebenfalls dort an. Ein neuer Text ersetzt den vorherigen.
+          Bei einem Neustart endet die Nachricht.</p>
+        <p>Maximal 1000 UTF-8-Bytes Text; kurze Texte werden groesser angezeigt.
+          Umlaute erscheinen als ae/oe/ue und ss. Andere Sonderzeichen und Emojis koennen als ? erscheinen.</p>
+        <p><code>Fluggel&auml;nde heute</code> / <code>Fluggel&auml;nde morgen</code>: ausgew&auml;hlte Gel&auml;nde mit passenden Stunden
+          aus der Ortsprognose des Gel&auml;ndes, je Gel&auml;nde eine eigene Nachricht. St&uuml;ndliche Modellwerte, keine Flugfreigabe.</p>
+        <p><code>Informiere Favoriten</code>: nennt die jetzt empfangenen Favoriten mit Position und meldet danach,
+          wenn ein Favorit auftaucht oder sein Zustand wechselt. <code>Favoriten stopp</code> schaltet nur das aus.
+          Nach einem Neustart ist die Beobachtung immer aus.</p>
+        <p class="hint warn">Die Station pr&uuml;ft nicht, wer das Thema lesen oder beschreiben darf, auch nicht bei
+          &ouml;ffentlichen Themen ohne Token: Wer das Thema lesen kann, sieht die Standorte der Favoriten;
+          wer schreiben kann, kann diese Befehle senden.</p>
+      </details>
+      <div class="btn-row"><button type="button" class="primary" id="saveNtfyBtn">ntfy speichern</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Data sharing</h2></div>
+      <label class="check">
+        <input type="checkbox" id="sendAPRS">
+        <span class="text">Send data to an APRS server (OGN)<small>Weather stations and trackers appear on glidernet.org</small></span>
+      </label>
+      <div class="form-grid indent" id="aprsFields">
+        <div class="field">
+          <label for="aprsServer">Server</label>
+          <input type="text" id="aprsServer">
+        </div>
+        <div class="field">
+          <label for="aprsPort">Port</label>
+          <input type="number" id="aprsPort">
+        </div>
+      </div>
+      <label class="check">
+        <input type="checkbox" id="sendBreezedude">
+        <span class="text">Send FANET data to Breezedude<small>Needed for sensor details like battery charge, and for sensor updates</small></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="sendDiagnostics">
+        <span class="text">Send GS diagnostics to Breezedude<small>Recommended. Sends the station's state every 10 minutes to monitor it in the device portal. Turn off to save mobile data.</small></span>
+      </label>
+      <label class="check indent">
+        <input type="checkbox" id="packetLog">
+        <span class="text">Send packet history<small>Time, sender and reception of every packet received, uploaded once a minute for the device portal - never the content. Uses more mobile data.</small></span>
+      </label>
+      <label class="check indent">
+        <input type="checkbox" id="remoteConfig">
+        <span class="text">Allow changes from the device portal<small>Its owners may switch the packet history, night mode, FLARM, ADS-L and updates - never WiFi, password, name or position.</small></span>
+      </label>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Radio protocols</h2></div>
+      <label class="check">
+        <input type="checkbox" id="receiveFanet">
+        <span class="text">FANET<small>Weather stations and FANET trackers</small></span>
+      </label>
+      <p class="hint warn indent" id="fanetOffWarning" hidden>No weather station data is received while FANET is off.</p>
+      <label class="check">
+        <input type="checkbox" id="receiveFlarm">
+        <span class="text">FLARM<small>Receive air traffic from FLARM equipped aircraft</small></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="receiveAdsl">
+        <span class="text">ADS-L<small>EASA ADS-L 4 SRD-860, M band</small></span>
+      </label>
+      <p class="hint warn indent" id="fskCostWarning" hidden>The radio can only listen to one protocol at a time. While it listens for FLARM or ADS-L it misses FANET packets, so weather stations and FANET trackers are received noticeably worse. Only switch this on if you need the air traffic.</p>
+      <div class="field indent" id="dutyProfileField">
+        <label for="flarmDutyProfile">Radio time for FLARM / ADS-L</label>
+        <select id="flarmDutyProfile">
+          <option value="0">Sparing - about 10 % (recommended)</option>
+          <option value="1">Balanced - about 23 %</option>
+          <option value="2">Priority - about 90 %</option>
+        </select>
+        <small>The radio listens to one protocol at a time; this share is taken from FANET.</small>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Power</h2></div>
+      <p class="hint">XIAO: no battery voltage divider is fitted. Battery measurement and battery-controlled sleep are unavailable.</p>
+      <label class="check">
+        <input type="checkbox" id="batteryPowered">
+        <span class="text">Battery powered<small id="batteryHint">Measures the battery and shows its history on the dashboard</small></span>
+      </label>
+      <div class="indent" id="batteryFields">
+        <label class="check" id="solarField">
+          <input type="checkbox" id="solarPowered">
+          <span class="text">Solar powered<small>Marks charging and full periods in the battery history</small></span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="sleepScheduleEnabled">
+          <span class="text">Switch off at night (local time)</span>
+        </label>
+        <div class="form-grid indent" id="sleepFields">
+          <div class="field">
+            <label for="sleepOffTime">Off at</label>
+            <input type="time" id="sleepOffTime">
+          </div>
+          <div class="field">
+            <label for="sleepOnTime">On at</label>
+            <input type="time" id="sleepOnTime">
+          </div>
+        </div>
+      </div>
+      <label class="check">
+        <input type="checkbox" id="nightSaving">
+        <span class="text">Night power saving<small>From sunset to sunrise the radio only listens when a weather station's packet is due, plus six minutes every hour to find new ones. No FLARM, ADS-L or paraglider tracking at night.</small></span>
+      </label>
+      <p class="hint indent" id="nightHint"></p>
+      <p class="hint warn" id="batteryApWarning" hidden>"Access Point (AP) always on" costs about 100 mA - not suitable for a battery.</p>
+    </div>
+
+
+    <div class="card display-card">
+      <div class="card-head"><h2>Display</h2></div>
+      <label class="check">
+        <input type="checkbox" id="displayEnabled">
+        <span class="text">Display aktiv<small>Waveshare 7.5inch e-Paper HAT V2, 800 x 480, Schwarz/Weiss</small></span>
+      </label>
+      <p class="hint" id="displayStatus">Display startet</p>
+      <p class="hint" id="forecastStatus">Warte auf Wetterdaten</p>
+      <p class="hint" id="ognStatus">OGN aus</p>
+      <div class="section-title">Gruppenbilder</div>
+      <p class="hint">Jede Gruppe hat ein Gruppenbild und ihre Seiten. Eine ausgeschaltete Gruppe erscheint gar nicht: weder ihr Bild noch ihre Seiten. Eine eingeschaltete Gruppe wird am Display auf ihrem Gruppenbild mit langem Tastendruck geöffnet oder geschlossen. Ist alles ausgeschaltet, zeigt das Display nur eine einfache Wolke. Mit <strong>Display speichern</strong> übernehmen.</p>
+      <label class="check">
+        <input type="checkbox" id="displayGroupReception">
+        <span class="text">Gruppe Empfang<small>Radar und OGN-Favoriten. Ausgeschaltet bleiben beide auch bei Empfang verborgen; das Display springt dann nicht auf Radar oder OGN.</small></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="displayGroupStations">
+        <span class="text">Gruppe Wetterstationen<small>Alle eingerichteten Wetterstations-Widgets.</small></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="displayGroupWeather">
+        <span class="text">Gruppe Wetterbericht<small>Wetterbericht Zuhause und Wolkenschichten, soweit unten gewählt.</small></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="displayGroupSites">
+        <span class="text">Gruppe Fluggelände<small>Heute Fluggelände, Vorausschau Fluggelände und die Höhenwind-Diagramme. Die Fluggelände müssen zusätzlich im Bereich Fluggelände aktiviert sein.</small></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="displayGroupCompass">
+        <span class="text">Gruppe Kompass Fluggebiete<small>Hangstart-Windrose mit den Fluggeländen. Ersetzt den früheren Schalter der Windrose; die Fluggelände müssen aktiviert sein.</small></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="displayGroupDhv">
+        <span class="text">Gruppe DHV-XC<small>Die Seiten der eingetragenen Vereine.</small></span>
+      </label>
+      <div class="section-title">Inhalte und Uhr</div>
+      <label class="check">
+        <input type="checkbox" id="widgetForecast">
+        <span class="text">Wetterbericht Zuhause anzeigen<small>Wetterbericht für den Standort der Bodenstation, in der Gruppe Wetterbericht.</small></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="displayClouds">
+        <span class="text">Wolkenschichten anzeigen<small>In der Gruppe Wetterbericht.</small></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="displayClock">
+        <span class="text">Uhrseite anzeigen<small>Analoge Uhr, digitale Ortszeit und Datum; gehört zu keiner Gruppe. Bei Empfang mit OGN-/RADAR-Hinweisen oben rechts. Während Empfang zuerst mit mehr als 3 Sekunden Tastendruck alle Seiten freigeben.</small></span>
+      </label>
+      <div class="section-title">Darstellung und Seitenwechsel</div>
+      <div class="form-grid">
+        <div class="field"><label for="displayBackground">Display-Hintergrund</label>
+          <select id="displayBackground"><option value="white">Weiss</option><option value="black">Schwarz</option><option value="alternating">Im Wechsel</option></select>
+          <small>Weiss oder Schwarz bleibt fest. Im Wechsel wird ein Seitenwechsel fuer den naechsten regulaeren Vollrefresh vorgemerkt (fruehestens alle 3 Minuten). Dazwischen Teilrefresh; kurzes Blinken beim Vollrefresh ist normal.</small></div>
+        <div class="field"><label for="forecastView">Wetterbericht Zuhause: Ansicht</label>
+          <select id="forecastView">
+            <option value="0">Ein Bild pro Tag mit Windrichtung und Windstaerke</option>
+            <option value="1">Beide Ansichten im Wechsel</option>
+            <option value="2" selected>Drei Bilder pro Tag: morgens / mittags / abends</option>
+          </select>
+          <small>Beide Ansichten zeigen Windrichtung, Grundwind und Boeen. Der Wechsel nutzt die eingestellte Seitenwechselzeit.</small></div>
+        <div class="field"><label for="widgetInterval">Display-Seitenwechsel</label>
+          <select id="widgetInterval">
+            <option value="10">Alle 10 Sekunden</option><option value="20">Alle 20 Sekunden</option>
+            <option value="30" selected>Alle 30 Sekunden</option><option value="40">Alle 40 Sekunden</option>
+            <option value="50">Alle 50 Sekunden</option><option value="60">Jede Minute</option>
+            <option value="70">Alle 70 Sekunden</option><option value="80">Alle 80 Sekunden</option>
+            <option value="90">Alle 90 Sekunden</option><option value="100">Alle 100 Sekunden</option>
+            <option value="110">Alle 110 Sekunden</option><option value="120">Alle 2 Minuten</option>
+          </select>
+          <small>Fuer Widget-, Wetter- und Wolkenseiten, solange keine passenden Piloten angezeigt werden. Die Refresh-Schonung bleibt davon unabhaengig.</small></div>
+      </div>
+      <div class="field">
+        <label for="displayTitle">Displaytitel fuer Radar und Widgetseiten</label>
+        <input type="text" id="displayTitle" maxlength="32" placeholder="Leer = Stationsname" autocomplete="off">
+        <small>Frei waehlbar, maximal 32 UTF-8-Bytes. Wetter- und Wolkenseiten haben feste Ueberschriften.</small>
+      </div>
+      <div class="form-grid">
+        <div>
+          <div class="section-title">Funkquellen auf dem Display</div>
+          <label class="check"><input type="checkbox" id="displayFanet"><span class="text">FANET</span></label>
+          <label class="check"><input type="checkbox" id="displayFlarm"><span class="text">FLARM</span></label>
+          <label class="check"><input type="checkbox" id="displayAdsl"><span class="text">ADS-L</span></label>
+        </div>
+        <div>
+          <div class="section-title">Zielarten auf dem Display</div>
+          <label class="check"><input type="checkbox" id="displayParagliders"><span class="text">Gleitschirme</span></label>
+          <label class="check"><input type="checkbox" id="displayAircraft"><span class="text">Flieger / andere Luftfahrzeuge</span></label>
+          <label class="check"><input type="checkbox" id="displayPedestrians"><span class="text">Fussgaenger</span></label>
+          <label class="check"><input type="checkbox" id="displayOtherTargets"><span class="text">Sonstige Bodenziele</span></label>
+        </div>
+      </div>
+      <p class="hint">Alle Filter sind frei kombinierbar und aendern nur Radar und Displayliste,
+        nicht den Funkempfang oder die Weiterleitung. Ohne passende Ziele folgen Internet-Widgets / Wetterbericht.</p>
+      <p class="hint">Die Dreitagesvorhersage verwendet die gespeicherten Stationskoordinaten.
+        Wetter und Bewoelkung stammen aus ICON-D2 / ICON-EU.
+        Keine eigene Thermikberechnung, keine GAFOR- oder Flugwetterberatung.</p>
+      <details class="settings-group" name="display-settings">
+        <summary><strong>Wetterstation widgets</strong><span id="displayWidgetCount" class="settings-count">0 / 12 eingerichtet</span></summary>
+        <div class="settings-content">
+        <p class="hint">Bis zu zwoelf Original-Widgets von breezedude.de. Stations-ID z.B. 47800 oder w47800.
+          Empfangene FANET-Wetterstationen bleiben im WLAN sichtbar, erscheinen aber nicht mehr auf dem E-Paper.</p>
+        <label class="check"><input type="checkbox" id="displayRadarWeather"><span class="text">Widget im Radar aktivieren</span></label>
+        <div class="form-grid">
+          <div class="field"><label for="widgetRadar">Bestimmtes Widget rechts unten im Radar</label>
+            <select id="widgetRadar"></select>
+            <small>Die Pilotenliste darueber blaettert. Bei vielen Favoriten werden auch diese auf Seiten verteilt.</small></div>
+        </div>
+        <label class="check"><input type="checkbox" id="widgetGrid"><span class="text">Kachelansicht: bis zu vier Widgets je Seite statt einzeln nacheinander</span></label>
+        <p class="hint">Bei Empfang wechseln in der Automatik nur Radar und OGN-Favoritenansicht.
+          Einmal kurz blaettert vorwaerts, zweimal schnell rueckwaerts und fixiert die Seite.
+          Mehr als 3 Sekunden Halten gibt alle Seiten frei; dreimal kurz aktiviert die Automatik.
+          Ohne angezeigte Piloten erscheinen alle Widgets mit eingetragener Stations-ID automatisch
+          im Seitenwechsel, dazu die oben ausgewaehlten Displayseiten. Die Radar-Auswahl ist unabhaengig.
+          Wolken: vor 12 Uhr heute, ab 12 Uhr morgen (Ortszeit). Die Wolkenraster zeigen Bedeckung,
+          nicht Schichtdicke. Hoehen sind grobe Modellbereiche; fehlende Werte bleiben sichtbar.
+          Internet und NTP-Uhrzeit erforderlich; Abruf hoechstens einmal pro Minute je Widget.
+          Farben werden fuer Schwarz-Weiss gerastert. Keine Mausfunktionen auf dem E-Paper.</p>
+        <div id="displayWidgets"></div>
+        <button type="button" class="settings-close" data-close-settings>Widgets schliessen</button>
+        </div>
+      </details>
+      <details class="settings-group" name="display-settings">
+        <summary><strong>Favoriten</strong><span id="displayFavoriteCount" class="settings-count">0 / 6 eingerichtet</span></summary>
+        <div class="settings-content">
+          <label class="check"><input type="checkbox" id="displayFavoritesOnly"><span class="text">Nur Favoriten anzeigen</span></label>
+          <p class="hint">Einen Favoriten zum Bearbeiten oeffnen. Adresse: FANET:ABC123,
+            FLARM:ABC123, ADSL:ABC123, sechsstellige Hex-Adresse oder exakter empfangener Name.
+            Adressen desselben Piloten gemeinsam eintragen, z.B.
+            FANET:ABC123,FLARM:DEF456,ADSL:123456 (je eine Adresse pro Protokoll).
+            Gleiche Adressen werden automatisch zusammengefasst.
+            Ein optionaler Anzeigename ersetzt den Namen auf dem Display.</p>
+          <div id="displayFavorites"></div>
+          <button type="button" class="settings-close" data-close-settings>Favoriten schliessen</button>
+        </div>
+      </details>
+      <div class="btn-row display-actions"><button type="button" class="primary" id="saveDisplayBtn">Display speichern</button></div>
+    </div>
+
+    <div class="card sites-card">
+      <div class="card-head"><h2>Fluggelände</h2></div>
+      <p class="hint">Eigene Displayseite «Windprognose &amp; Fluggelände»: vergleicht die lokale
+        Prognose jedes ausgewählten Geländes (heute / morgen / übermorgen, 8/12/18 Uhr)
+        mit dessen Startrichtungen und den Windgrenzen. Modelldaten sind keine
+        Flugwetterberatung und keine Flugfreigabe.</p>
+      <p class="hint" id="sitesStatus"></p>
+      <label class="check">
+        <input type="checkbox" id="sitesEnabled">
+        <span class="text">Fluggelände-Seite anzeigen<small>Erscheint im Seitenwechsel des Displays nach Wolken und vor DHV-XC. Mit Fluggelände speichern übernehmen.</small></span>
+      </label>
+      <div class="section-title">Geländearten auf der Displayseite</div>
+      <label class="check"><input type="checkbox" id="sitesShowSlope">
+        <span class="text">Hangstartgelände anzeigen</span></label>
+      <label class="check"><input type="checkbox" id="sitesShowTowing">
+        <span class="text">Schleppgelände anzeigen</span></label>
+      <p class="hint">Nur angehakte Geländearten erscheinen in der Tagesprognose. Die Auswahl der einzelnen Gelände und Favoriten bleibt erhalten. Ohne Haken werden keine Gelände vorgeschlagen.</p>
+      <div class="form-grid">
+        <div class="field"><label for="sitesRadius">Umkreis (km)</label>
+          <input type="number" id="sitesRadius" min="5" max="300" step="1" value="30" autocomplete="off">
+          <small>5 bis 300 km um die Stationskoordinaten; Vorgabe 30 km. Die Liste zeigt sofort den gewählten Umkreis; zum Übernehmen speichern.</small></div>
+        <div class="field"><label for="sitesMinWind">Minimale Windstärke (km/h)</label>
+          <input type="number" id="sitesMinWind" min="0" max="300" step="1" placeholder="nicht gesetzt" autocomplete="off">
+          <small>Gemeldeter Grundwind unter diesem Wert: Stunde wird nicht vorgeschlagen.</small></div>
+        <div class="field"><label for="sitesMaxWind">Maximale Windstärke (km/h)</label>
+          <input type="number" id="sitesMaxWind" min="0" max="300" step="1" placeholder="nicht gesetzt" autocomplete="off">
+          <small>Gemeldeter Grundwind über diesem Wert: «Wind/Böen zu stark».</small></div>
+        <div class="field"><label for="sitesMaxGust">Maximale Böe (km/h)</label>
+          <input type="number" id="sitesMaxGust" min="0" max="300" step="1" placeholder="nicht gesetzt" autocomplete="off">
+          <small>Gemeldete Böe über diesem Wert: keine Empfehlung. Fehlende Böenwerte zählen nie als null.</small></div>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="sitesConsiderRain">
+            <span class="text">Regen berücksichtigen<small>Mit Haken gilt eine Stunde nur als fliegbar, wenn der Wind passt und die Ortsprognose des Geländes für diese Stunde keinen Regen oder Schnee meldet (auch Niesel, Schauer, Gewitter). Ohne Haken zählt nur der Wind. Fehlt der Wettercode einer Stunde, wird sie nur nach dem Wind bewertet und das Wetter als unbekannt (?) angezeigt. Keine Flugfreigabe.</small></span></label></div>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="sitesConsiderSunset">
+            <span class="text">Sonnenuntergang anzeigen<small>Ab dem Sonnenuntergang am Stationsort werden Zeitdiagramme schraffiert und keine späteren Flugzeiten vorgeschlagen. Die angefangene Stunde zählt bis zur genauen Sonnenuntergangsminute.</small></span></label></div>
+      </div>
+      <p class="hint">Ohne gesetzte Windgrenzen zeigt die Seite «Windgrenzen einstellen» und schlägt
+        keine Gelände vor. Alle drei Werte zusammen eintragen und speichern. Die Grenzen gelten
+        allgemein, nicht je Gelände.</p>
+      <details class="settings-group" name="sites-settings" id="sitesNearbyDetails">
+        <summary><strong>Gelände im Umkreis</strong><span id="sitesNearbyCount" class="settings-count"></span></summary>
+        <div class="settings-content">
+          <p class="hint">Alle Gelände der Datenbank im eingestellten Umkreis, nach Entfernung sortiert
+            (das nächste zuerst), automatisch vollständig geladen. Bis zu 120 Gelände können
+            gleichzeitig angehakt werden; nur diese werden beobachtet.
+            Neue Gelände nach einem Datenbank-Update bleiben abgehakt. «Bearbeiten» öffnet jeden
+            Eintrag im Gelände-Editor - dort lässt er sich ändern oder mit «Gelände löschen»
+            dauerhaft entfernen, auch ohne dass er angehakt ist.</p>
+          <div id="sitesNearbyList"><p class="hint">Liste wird geladen …</p></div>
+          <div class="btn-row"><button type="button" id="sitesNearbyMoreBtn" hidden>Liste erneut laden</button></div>
+          <button type="button" class="settings-close" data-close-settings>Umkreis schliessen</button>
+        </div>
+      </details>
+      <details class="settings-group" name="sites-settings" id="sitesFavoritesDetails">
+        <summary><strong>Favoriten ausserhalb des Umkreises</strong><span id="sitesFavoriteCount" class="settings-count"></span></summary>
+        <div class="settings-content">
+          <p class="hint">Bis zu 24 beliebte Startplätze aus derselben Datenbank, die unabhängig von der
+            Entfernung beobachtet werden. Suche nach Namensteil (mindestens zwei Zeichen).</p>
+          <div class="form-grid">
+            <div class="field"><label for="sitesSearchInput">Fluggelände nach Namen suchen</label>
+              <input type="text" id="sitesSearchInput" maxlength="40" placeholder="z.B. Brauneck" autocomplete="off">
+              <small>Namensteil genügt; Gross-/Kleinschreibung und Umlaute (Müller = Mueller) sind egal.
+                Ergebnisse nach Entfernung sortiert; «Hinzufügen» setzt den Favoriten. Nur Gelände aus der
+                geladenen Datenbank sind wählbar - freie Texte legen nichts an.</small></div>
+          </div>
+          <div class="btn-row"><button type="button" id="sitesSearchBtn">Suchen</button></div>
+          <div id="sitesSearchResults"></div>
+          <div class="section-title">Ausgewählte Favoriten</div>
+          <div id="sitesFavoritesList"><p class="hint">Keine Favoriten ausgewählt.</p></div>
+          <button type="button" class="settings-close" data-close-settings>Favoriten schliessen</button>
+        </div>
+      </details>
+      <details class="settings-group" name="sites-settings" id="sitesEditorDetails">
+        <summary><strong>Gelände bearbeiten und neue anlegen</strong><span id="sitesEditorCount" class="settings-count"></span></summary>
+        <div class="settings-content">
+          <p class="hint">Die eingebaute DHV-Datenbank bleibt unverändert; Änderungen an bestehenden
+            Geländen und eigene neue Gelände werden dauerhaft auf der Station gespeichert und gelten
+            sofort überall: Suche, Umkreis, Beobachtung, Favoriten und Vorschläge. Die Gelände-ID bleibt
+            bei jeder Bearbeitung erhalten. «Bearbeiten» bei einem Suchtreffer, Favoriten oder Eintrag
+            unten übernimmt die Daten ins Formular. «Gelände löschen» entfernt ein Gelände dauerhaft
+            aus der wirksamen Datenbank (auch DHV-Einträge, per gespeicherter Löschmarkierung) -
+            Wiederherstellen nur über den Import einer Sicherung. Ein vollständiges USB-Werksimage
+            löscht auch diese Daten - vorher die Einstellungen sichern (System → Sicherung).</p>
+          <div class="section-title">Gespeicherte Änderungen und eigene Gelände</div>
+          <div id="sitesUserList"><p class="hint">Liste wird geladen …</p></div>
+          <div class="btn-row"><button type="button" id="siteNewBtn">Neues Gelände anlegen</button></div>
+          <div id="siteEditor" hidden>
+            <div class="section-title" id="siteEditorTitle">Neues Gelände</div>
+            <div class="form-grid">
+              <div class="field"><label for="siteEditName">Name</label>
+                <input type="text" id="siteEditName" maxlength="63" autocomplete="off">
+                <small>Bis 63 Bytes UTF-8; Umlaute bleiben erhalten.</small></div>
+              <div class="field"><label for="siteEditLat">Breite (Grad)</label>
+                <input type="number" id="siteEditLat" min="-90" max="90" step="0.000001" autocomplete="off">
+                <small>Dezimalgrad WGS84, z.B. 47.671234</small></div>
+              <div class="field"><label for="siteEditLon">Länge (Grad)</label>
+                <input type="number" id="siteEditLon" min="-180" max="180" step="0.000001" autocomplete="off">
+                <small>Dezimalgrad WGS84, z.B. 11.123456</small></div>
+              <div class="field"><label for="siteEditElevation">Startplatzhöhe (m ü. NN)</label>
+                <input type="number" id="siteEditElevation" min="-500" max="9000" step="1" autocomplete="off">
+                <button type="button" id="siteEditElevationBtn">Höhe aus Koordinaten ermitteln</button>
+                <small>Modellhöhe; bitte mit Geländedaten abgleichen. Leer = unbekannt.</small></div>
+              <div class="field"><label for="siteEditKind">Art</label>
+                <select id="siteEditKind">
+                  <option value="1">Hangstart</option>
+                  <option value="0">Schleppgelände</option>
+                </select></div>
+            </div>
+            <div class="section-title">Startrichtungen (16 Sektoren, N oben)</div>
+            <div id="siteEditDirs" class="form-grid"></div>
+            <p class="hint">Keine Richtung angehakt = «keine Angabe»: das Gelände wird gelistet, aber
+              nie vorgeschlagen. Alle 16 angehakt = Rundumstart.</p>
+            <div class="btn-row">
+              <button type="button" class="primary" id="siteEditSaveBtn">Gelände speichern</button>
+              <button type="button" id="siteEditCancelBtn">Abbrechen</button>
+              <button type="button" class="danger" id="siteDeleteBtn" hidden>Gelände löschen</button>
+            </div>
+            <p class="hint" id="siteEditStatus"></p>
+          </div>
+          <button type="button" class="settings-close" data-close-settings>Bearbeiten schliessen</button>
+        </div>
+      </details>
+      <div class="btn-row display-actions"><button type="button" class="primary" id="saveSitesBtn">Fluggelände speichern</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>DHV-XC</h2></div>
+      <p class="hint">Mein Verein: ein oder zwei Vereine. Je Verein zeigt das E-Paper auf eigenen Seiten die
+        Fluege des letzten Flugtags aus dem DHV-XC, sechs Fluege pro Seite und hoechstens zwoelf
+        (bei mehr: die zwoelf mit den meisten XC-Punkten); bei weniger als sechs
+        wird mit aelteren Fluegen desselben Vereins aufgefuellt. Die Seiten erscheinen im Seitenwechsel
+        ohne Empfang und nach dem Freigeben aller Seiten (Taste laenger als 3 Sekunden).</p>
+      <p class="hint">Es gibt keine Vereinssuche nach Namen. Bitte die <strong>Vereins-ID</strong> eintragen:
+        die Zahl, die der Verein im offiziellen DHV-Widget verwendet
+        (<code>&lt;dhv-flights club="..."&gt;</code>). Die Station fragt damit denselben oeffentlichen
+        Dienst ab wie dieses Widget, ohne Anmeldung. Welcher Verein zu einer ID gehoert, zeigt erst die
+        Antwort: der von DHV-XC gelieferte Vereinsname steht unten im Status und auf dem Display.
+        Bitte Namen und Fluege einmal mit der DHV-XC-Seite des Vereins vergleichen; erst dann ist die ID geprueft.
+        Nennt die Antwort mehrere Vereine, wird sie verworfen. Abruf alle 30 Minuten bei aktivem Display,
+        Internet und NTP-Uhrzeit.</p>
+      <div id="dhvClubs"></div>
+      <div class="btn-row display-actions"><button type="button" class="primary" id="saveDhvBtn">DHV-XC speichern</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Limit access</h2></div>
+      <p class="hint" id="accessState"></p>
+      <div class="btn-row" id="removePasswordRow" hidden>
+        <button type="button" id="removePasswordBtn">Remove password</button>
+      </div>
+      <details class="pw-form" id="passwordForm">
+        <summary>Change password</summary>
+        <div class="form-grid">
+          <div class="field">
+            <label for="newPassword">New password</label>
+            <input type="password" id="newPassword" autocomplete="new-password">
+          </div>
+          <div class="field">
+            <label for="newPassword2">Repeat</label>
+            <input type="password" id="newPassword2" autocomplete="new-password">
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="setPasswordBtn">Set password</button>
+        </div>
+      </details>
+      <p class="hint">Forgot it? Unlock with the button on the station and set a new one here.
+        The password goes over the network unencrypted.</p>
+    </div>
+  </div>
+
+  <div class="savebar" id="saveBar">
+    <span class="grow">Unsaved changes</span>
+    <button id="discardBtn">Discard</button>
+    <button class="primary" id="saveSettingsBtn">Save</button>
+  </div>
+</section>
+
+<!-- =================================================================== System -->
+<section class="tab" id="tab-system">
+  <div class="grid grid-3">
+    <div class="card">
+      <div class="card-head"><h2>Device</h2></div>
+      <dl class="kv" id="deviceInfo"></dl>
+    </div>
+
+    <div class="card" id="firmwareCard" hidden>
+      <div class="card-head"><h2>Firmware</h2></div>
+      <dl class="kv">
+        <dt>Installed</dt><dd id="fwInstalled">-</dd>
+        <dt>Online</dt><dd id="fwOnline">-</dd>
+      </dl>
+      <div class="section-title" style="margin-top:14px">Automatic updates</div>
+      <label class="check">
+        <input type="checkbox" id="autoUpdate">
+        <span class="text">Install new releases automatically</span>
+      </label>
+      <div class="field">
+        <label for="updateBranch">Update channel</label>
+        <select id="updateBranch">
+          <option value="stable">stable</option>
+          <option value="beta">beta</option>
+        </select>
+        <small class="hint warn" id="branchWarning" hidden></small>
+      </div>
+      <div class="btn-row">
+        <button id="checkUpdateBtn">Check now</button>
+      </div>
+      <div class="section-title" style="margin-top:16px">Manual update</div>
+      <p class="hint">Upload a <code>firmware.bin</code> or <code>www.bin</code>. If new firmware does not run for 5 minutes, the station returns to the current one.</p>
+      <input type="file" id="fwFile" accept=".bin" hidden>
+      <div class="btn-row">
+        <button id="fwPickBtn">Choose file…</button>
+        <span class="hint" id="fwFileName"></span>
+      </div>
+      <div class="progress" id="fwProgressWrap" hidden><div id="fwProgress"></div></div>
+      <p class="hint" id="fwStatus"></p>
+    </div>
+
+    <div class="card" id="portalCard">
+      <div class="card-head"><h2>Breezedude portal</h2></div>
+      <p class="hint warn" id="diagRejected" hidden>The server rejects this station's device key, usually because
+        the station was erased and reinstalled. It accepts the new key 24 hours after the last accepted report and
+        removes the account links then - link the station again afterwards. An admin can also reset the key at once.</p>
+      <dl class="kv">
+        <dt>Diagnostics</dt><dd id="diagState">-</dd>
+      </dl>
+      <div class="btn-row">
+        <button id="claimBtn" disabled>Link to my Breezedude account</button>
+      </div>
+      <div id="claimResult" hidden>
+        <p class="hint">Valid once and for 15 minutes. If the link did not open, copy it:</p>
+        <div class="btn-row">
+          <input type="text" id="claimUrl" readonly>
+          <button id="claimCopy">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Maintenance</h2></div>
+      <div class="btn-row" style="margin-top:0">
+        <button id="rebootBtn">Restart</button>
+      </div>
+      <div class="section-title" style="margin-top:16px">Backup</div>
+      <p class="hint">Vollstaendige Sicherung nur entsperrt: System, WLAN, Display, alle Wetter-Widgets,
+        Pilotenfavoriten/OGN, Fluggelände-Auswahl und -Datenbank, Uhr, DHV-XC-Vereins-IDs und ntfy.
+        Offene Änderungen vorher speichern oder verwerfen und den Gelände-Editor schliessen.
+        Enthaelt WLAN-Passwoerter, ggf. ntfy-Token und den Passwort-Pruefwert des Web-Zugriffs:
+        Datei sicher aufbewahren! Sitzungen und empfangene Daten werden nicht exportiert.
+        Alte Sicherungen aendern nur enthaltene Felder. Nach einer WLAN-Aenderung ggf. neu verbinden;
+        ohne Ruecklesebestaetigung wird kein vollstaendiger Erfolg gemeldet.</p>
+      <input type="file" id="importFile" accept="application/json" hidden>
+      <div class="btn-row">
+        <button id="exportBtn">Export configuration</button>
+        <button id="importBtn">Import configuration</button>
+      </div>
+      <p class="hint" id="importStatus"></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>System console</h2>
+      <button id="clearSystemConsole">Clear</button>
+    </div>
+    <div class="console-tools">
+      <label title="Every OTA packet, for this session only"><input type="checkbox" id="otaVerbose"> Sensor OTA details</label>
+      <label title="Raw bytes, Manchester result and CRC of every FLARM frame. The radio stays on FSK while on."><input type="checkbox" id="flarmVerbose"> FLARM frames</label>
+      <label title="Same for ADS-L frames"><input type="checkbox" id="adslVerbose"> ADS-L frames</label>
+    </div>
+    <textarea class="console" id="systemConsole" readonly wrap="off"></textarea>
+  </div>
+</section>
+
+</main>
+
+<div class="modal" id="mapModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+    <div class="modal-head">
+      <h2 id="mapTitle">Station location</h2>
+      <div class="seg" id="mapBase">
+        <button type="button" data-base="map" class="active">Map</button>
+        <button type="button" data-base="sat">Satellite</button>
+      </div>
+      <span class="grow"></span>
+      <span class="mono" id="mapReadout"></span>
+      <button type="button" id="mapCancel">Cancel</button>
+      <button type="button" class="primary" id="mapApply">Apply</button>
+    </div>
+    <div class="map" id="locMap"></div>
+    <p class="hint">Click the map or drag the marker. The elevation comes from a terrain model with about 30 m
+      resolution. Map: OpenFreeMap · satellite: Esri · terrain: AWS Terrain Tiles - loaded by this browser only
+      while the map is open.</p>
+  </div>
+</div>
+
+<div class="modal" id="authModal" hidden>
+  <div class="modal-box modal-small" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="modal-head">
+      <h2 id="authTitle">Unlock</h2>
+      <span class="grow"></span>
+      <button type="button" id="authClose">Close</button>
+    </div>
+    <div id="authLogin">
+      <div class="field">
+        <label for="authPassword">Password</label>
+        <input type="password" id="authPassword" autocomplete="current-password">
+      </div>
+      <div class="btn-row">
+        <button type="button" class="primary" id="authLoginBtn">Unlock for 1 hour</button>
+      </div>
+      <p class="hint" style="margin-top:12px">Forgot the password?
+        <button type="button" id="authButtonBtn">Unlock with the station's button</button></p>
+      <p class="hint" id="authButtonState"></p>
+    </div>
+    <div id="authSession" hidden>
+      <p class="hint" id="authSessionText"></p>
+      <div class="btn-row">
+        <button type="button" id="authLogoutBtn">Lock now</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script src="app.js"></script>
+  <div class="rt-tip" id="repeatTip" hidden></div>
+</body>
+</html>

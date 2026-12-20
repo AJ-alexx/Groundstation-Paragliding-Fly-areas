@@ -1,0 +1,90 @@
+name: XIAO ESP-IDF firmware
+
+on:
+  push:
+    branches: [main, esp-idf-display, newbeta, neobeta, testneobeta]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      widget_probe:
+        description: Inspect the public Breezedude widget SVG without rebuilding firmware
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    if: ${{ !inputs.widget_probe }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free unused SDK space on the disposable hosted runner
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          df -h /
+      - uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.5.6
+          target: esp32s3
+          command: idf.py build && python tools/merge_firmware.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xiao-flat-USB-firmware
+          path: |
+            build/xiao-flat-all-in-one.bin
+            build/SHA256SUMS
+            build/flasher_args.json
+            build/partition_table/partition-table.bin
+            README.md
+            docs/benutzeranleitung.pdf
+            LICENSE.txt
+            components/gfx/license.txt
+            components/epaper/EPD_7in5_V2.c
+            components/widget_svg/fonts/OFL.txt
+            build/_deps/lunasvg-src/LICENSE
+            build/_deps/lunasvg-src/plutovg/LICENSE
+  logic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: bblanchon/ArduinoJson
+          ref: v7.4.3
+          path: host-deps/ArduinoJson
+      - uses: actions/checkout@v4
+        with:
+          repository: sammycage/lunasvg
+          ref: 83c58df8103dc7dca423dfd824992af94d49bed6
+          submodules: recursive
+          path: host-deps/LunaSVG
+      - run: python -m unittest discover -s tests
+      - run: node --check www/app.js
+      - name: Verify the production read-only OGN login
+        run: python tools/check_ogn_api.py
+      - name: Verify the production point-model API contract
+        run: python tools/check_forecast_api.py --save weather-sources/point-forecast.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: forecast-api-sample
+          path: weather-sources/point-forecast.json
+          if-no-files-found: warn
+      - name: Fetch public Breezedude widget samples
+        if: ${{ inputs.widget_probe }}
+        run: |
+          mkdir -p widget-samples
+          for style in timeline rose; do
+            curl --fail --show-error --location --max-time 25 --max-filesize 262144 \
+              "https://breezedude.de/widget/47800.svg?theme=light&style=${style}&lang=de&unit=kmh&t=120" \
+              -o "widget-samples/${style}.svg"
+          done
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.widget_probe }}
+        with:
+          name: breezedude-widget-samples
+          path: widget-samples/*.svg
+          if-no-files-found: error
