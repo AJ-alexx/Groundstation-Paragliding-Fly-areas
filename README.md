@@ -1,49 +1,137 @@
 # Groundstation Paragliding Fly Areas
 
-Dieses Repository enthält die aktuelle ESP-IDF-Groundstation für die
-FANET-/FLARM-/ADS-L-Erfassung auf einem Seeed XIAO ESP32S3 mit
-Wio-SX1262-LoRa-Modul.
+Diese Firmware liest Funkverkehr, stellt empfangene Daten auf einer Weboberfläche
+bereit und zeigt ausgewählte Informationen auf einem 800 × 480 Pixel großen
+E-Paper-Display an.
 
-Die Bodenstation zeigt Wetterdaten, Fluggelände, OGN-Piloten, DHV-XC-Flüge
-und ntfy-Nachrichten auf einem Waveshare 7.5-inch E-Paper HAT V2 mit
-800 × 480 Pixeln an.
+Das Projekt läuft mit ESP-IDF auf einem **Seeed XIAO ESP32S3** und einem
+**Wio-SX1262**-LoRa-Modul. Das E-Paper wird über einen
+**Waveshare 7.5inch e-Paper HAT V2** verbunden.
 
-> Die Software benötigt PSRAM und ist für ESP32-S3 vorgesehen.
+## So funktioniert die Station
 
-## Beispielansichten
+Beim Start führt `main/main.cpp` die Anwendung über `bd_app_start()` aus.
+Die Anwendung startet mehrere unabhängige FreeRTOS-Aufgaben:
 
-<table>
-<tr>
-<td><strong>Heute Fluggelände</strong><br><img src="docs/images/empfang-heute.png" alt="Heute Fluggelände" width="400"></td>
-<td><strong>Vorausschau Fluggelände</strong><br><img src="docs/images/fluggelaende-vorausschau.png" alt="Vorausschau Fluggelände" width="400"></td>
-</tr>
-<tr>
-<td><strong>Winddiagramm am Gelände</strong><br><img src="docs/images/fluggelaende-stunden.png" alt="Winddiagramm" width="400"></td>
-<td><strong>Kompass: Gelände nach Entfernung</strong><br><img src="docs/images/kompass-gelaendeliste.png" alt="Kompass Fluggebiete" width="400"></td>
-</tr>
-<tr>
-<td><strong>Radar und Piloten</strong><br><img src="docs/images/bedienung-radar.png" alt="Radar und Piloten" width="400"></td>
-<td><strong>Wetterbericht</strong><br><img src="docs/images/bedienung-wetterbericht.png" alt="Wetterbericht" width="400"></td>
-</tr>
-<tr>
-<td><strong>DHV-XC-Flüge</strong><br><img src="docs/images/bedienung-dhv-xc.png" alt="DHV-XC-Flüge" width="400"></td>
-<td><strong>Wetter-Widget</strong><br><img src="docs/images/bedienung-widget.png" alt="Wetter-Widget" width="400"></td>
-</tr>
-</table>
+| Aufgabe | Funktion |
+|---|---|
+| `radio` | Empfängt FANET, FLARM und ADS-L sowie Rauschen des LoRa-Moduls |
+| `net` | Verwaltet WLAN, SNTP, HTTP-Abrufe und Datenweiterleitung |
+| `http` | Stellt die Weboberfläche, die REST-Snapshot-API und WebSockets bereit |
+| `house` | Prüft Taster, serielle Einrichtung, Strom- und Energiestatus |
+| `forecast` | Lädt Wetterberichte, Wolkendaten und Fluggelände-Prognosen |
+| `display` | Zeichnet die ausgewählten E-Paper-Seiten |
 
-Die Beispielbilder enthalten keine Live-Flugdaten. Weitere Bedienhinweise
-stehen in der [Benutzeranleitung](docs/benutzeranleitung.md).
+Funkdaten werden gemeinsam verwaltet und an die Weboberfläche sowie das
+E-Paper weitergegeben. Die Station speichert Einstellungen im NVS-Speicher des
+ESP32. Große Puffer für WebSockets, Displayrahmen und Bilddaten werden nach
+Möglichkeit im PSRAM gehalten.
 
-## Unterstützte Hardware
+## Empfangene Daten
 
-- Seeed XIAO ESP32S3
-- Wio-SX1262 LoRa-Modul
-- Waveshare 7.5inch e-Paper HAT V2, 800 × 480 Pixel, schwarz/weiß
-- USB-Datenkabel für Flashen und serielle Ausgabe
-- Optional: Taster für die Seitennavigation
+### FANET
 
-Der Raspberry-Pi-HAT wird über Leitungen mit dem XIAO verbunden und nicht
-direkt aufgesteckt.
+FANET wird auf 868,2 MHz mit LoRa-Modulation empfangen. Die Station verarbeitet
+FANET-Nachrichten, erweitert das Tracking um empfangene Positionsdaten und stellt
+Empfang, RSSI, Sender und bekannte Ziele in der Weboberfläche dar.
+
+### FLARM und ADS-L
+
+Die 2-GFSK-Slots von FLARM und ADS-L werden zeitlich gemeinsam ausgewertet.
+Dadurch nutzt die Station dieselben Kanalfenster ohne eine eigene
+durchgängige FSK-Radioschleife für jedes Protokoll.
+
+Die Station kann empfangene Flugzeuge in das gemeinsame Tracking aufnehmen,
+entfernte alte Ziele ausblenden und identische 24-Bit-Adressen über mehrere
+Protokolle zusammenführen.
+
+### OGN
+
+Optional verbindet sich die Station mit einem APRS-/OGN-Server. OGN wird als
+separate gefilterte Quelle geführt und nicht mit den lokal empfangenen Radio-
+daten vermischt.
+
+## Weboberfläche
+
+Die Oberfläche liegt in `www/` und wird beim Build in die LittleFS-Partition
+kopiert. Sie wird über das Stations-WLAN oder das Heimnetz aufgerufen.
+
+Standardmäßig startet die Station als Access Point:
+
+- WLAN-Name: `BD-Groundstation`
+- Standardpasswort: `configureme`
+- Adresse: `http://192.168.4.1/`
+
+Die Oberfläche enthält:
+
+- Dashboard mit empfangenen Wetterstationen und Flugverkehr
+- Empfangs- und Stationsstatus
+- WLAN-, Standort- und Verbindungsdaten
+- Funkempfang und Datenweiterleitung
+- Displayseiten und Favoriten
+- Wetter- und Fluggelände-Einstellungen
+- ntfy-Nachrichten
+- Konfigurationssicherung und Wiederherstellung
+- System-, Speicher- und OTA-Status
+
+Die laufenden Daten werden über:
+
+- `GET /api/snapshot` als aktuelles Gesamtbild
+- `/ws` als WebSocket für Status- und Empfangsupdates
+
+bereitgestellt. Eine Passwortsperre kann für Änderungen aktiviert werden.
+
+## E-Paper-Display
+
+Das 800 × 480 Pixel große Display zeigt unterschiedliche Seitengruppen:
+
+- Empfang und Radar
+- Wetterstationen
+- Wetterbericht und Wolken
+- Fluggelände und lokale Prognosen
+- Kompass und Fluggebietsliste
+- DHV-XC
+- Uhr und Stationsübersicht
+
+Seiten können einzeln ein- oder ausgeschaltet werden. Ein kurzer Tastendruck
+geht zur nächsten Seite, ein Mehrfachdruck zur vorherigen Seite. Ein langer
+Druck öffnet die Gruppenauswahl oder die Stationsübersicht.
+
+Das Display wird über einen eigenen SPI-Bus angesteuert. Große
+Display-Snapshots liegen im PSRAM. Änderungen werden über eine Aktualisierungs-
+warteschlange zum Zeichentask übertragen.
+
+## Wetter und Fluggelände
+
+Die Station lädt nach der WLAN-Verbindung und nach erfolgreicher
+Standortbestimmung Wetterdaten für die eingestellte Position.
+
+Unter anderem werden verwendet:
+
+- dreitägige Wettervorhersagen
+- Wind in verschiedenen Höhen
+- Wettersymbole und Wolkenverteilung
+- Sonnenuntergangsdaten
+- lokale Prognosen für ausgewählte Fluggelände
+- Startplatzhöhen und Startsektoren
+
+Die eingebettete Fluggeländedatenbank wird aus der
+DHV-Geländedatenbank erzeugt und durch eigene Änderungen oder gelöschte
+Einträge ergänzt. Suchradius, Favoriten und ausgewählte Gelände werden lokal
+gespeichert.
+
+## ntfy
+
+ntfy kann konfiguriert werden, um Meldungen und Befehle über HTTPS zu senden.
+Unter anderem unterstützt die Station:
+
+- Fluggelände-Berichte
+- Favoriteninformationen
+- Wetter- und Empfangshinweise
+- Befehle über eingehende ntfy-Nachrichten
+- begrenzte Wiederholungsversuche bei temporären Fehlern
+
+Der Server, das Topic und das optionale Zugangstoken werden im NVS gespeichert.
 
 ## Anschlüsse
 
@@ -83,40 +171,33 @@ Die LED auf GPIO21 ist aktiv LOW.
 
 Den Taster zwischen **D2 / GPIO3** und **GND** anschließen.
 
-- Kurzer Druck: nächste Seite
-- Mehrfachdruck: bestimmte Seitenfunktionen
-- Langer Druck: Seitenmenü oder Stationsansicht je nach aktuellem Kontext
-
 ## Firmware flashen
 
-Das fertige Image liegt unter
+Das fertig gebaute Image liegt unter
 [firmware/usb/xiao-flat-all-in-one.bin](firmware/usb/xiao-flat-all-in-one.bin).
 
-Die Prüfsumme befindet sich in
+Die SHA-256-Prüfsumme befindet sich in
 [firmware/usb/SHA256SUMS](firmware/usb/SHA256SUMS).
 
-1. Das Board mit einem USB-Datenkabel anschließen.
+1. Das Board über ein USB-Datenkabel anschließen.
 2. Einen ESP-Web-Flasher in Chrome oder Edge öffnen, zum Beispiel
    https://espressif.github.io/esptool-js/
 3. Mit dem seriellen Anschluss verbinden.
-4. Die Datei `xiao-flat-all-in-one.bin` an Adresse `0x0` auswählen.
-5. Flashen und das Board danach neu starten.
+4. `xiao-flat-all-in-one.bin` an Adresse `0x0` auswählen.
+5. Das Image flashen und das Board danach neu starten.
 
-> Das Komplettimage löscht beim Flashen die Datenpartitionen und damit
-> WLAN-Zugangsdaten, Passwörter, Favoriten und weitere Einstellungen.
-> Exportiere die Konfiguration zuerst über die WLAN-Oberfläche und importiere
-> sie nach dem Neustart wieder.
+> Das Komplettimage löscht die Datenpartitionen und damit WLAN-Zugangsdaten,
+> Passwörter, Favoriten und weitere Einstellungen. Die Konfiguration sollte
+> vorher über die Weboberfläche gesichert und danach wieder importiert werden.
 
-Die Datei enthält Bootloader, Partitionstabelle, Boot-Auswahl, Anwendung und
-Web-Dateisystem. Die Adresse `0x0` gilt nur für das Komplettimage, nicht für
-eine einzelne Anwendungsdatei.
+Die Adresse `0x0` gilt ausschließlich für das Komplettimage.
 
-## Projekt selbst bauen
+## Selbst bauen
 
 Voraussetzungen:
 
 - ESP-IDF 5.5.6
-- Ziel `esp32s3`
+- ESP32-S3 als Ziel
 - 8-MB-Flash
 - Python und Node.js
 
@@ -135,11 +216,6 @@ Für einen sauberen XIAO-Build:
 ```sh
 idf.py set-target esp32s3
 idf.py -DSDKCONFIG=sdkconfig.xiao-psram build
-```
-
-Das fertige Komplettimage erzeugen:
-
-```sh
 python tools/merge_firmware.py
 ```
 
@@ -150,25 +226,22 @@ python -m unittest discover -s tests
 node --check www/app.js
 ```
 
-Die Konfiguration verlangt PSRAM und externe TLS-Speicherzuordnung:
+Der Build verlangt PSRAM und verwendet externe Speicherzuordnung für TLS:
 
 - `CONFIG_SPIRAM=y`
 - `CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y`
 - `CONFIG_PM_POWER_DOWN_CPU_IN_LIGHT_SLEEP=n`
 
-Bestehende `sdkconfig`-Dateien übernehmen neue Defaults nicht automatisch.
-Verwende deshalb für die XIAO-Konfiguration die angegebene separate
-SDKCONFIG-Datei.
-
 ## Nach dem Flashen
 
 1. Die Station über das WLAN einrichten.
-2. Standort und aktivierten FANET-Empfang prüfen.
-3. Displayfilter und gewünschte Seiten prüfen.
-4. ntfy, Wetterabrufe und Weboberfläche testen.
+2. Standort und aktivierten Funkempfang prüfen.
+3. Displaygruppen und Favoriten einstellen.
+4. ntfy und Weboberfläche testen.
 5. Empfang und Stromversorgung mindestens zehn Minuten beobachten.
 
-Ein erfolgreicher Firmware-Build ersetzt keinen Test am angeschlossenen Board.
+Die Anzeige ist eine Orientierungshilfe. Sie ist kein Kollisionswarner und
+keine Flugwetterberatung.
 
 ## Weitere Dokumentation
 
@@ -176,18 +249,5 @@ Ein erfolgreicher Firmware-Build ersetzt keinen Test am angeschlossenen Board.
 - [DHV-XC-Dokumentation](docs/dhv-xc.md)
 - [Weboberfläche und API](docs/web-api.md)
 - [ESP-IDF-Konfiguration](sdkconfig.defaults)
+- [XIAO-Konfiguration](sdkconfig.defaults.xiao)
 - [Partitionstabelle](partitions_xiao.csv)
-
-## Lizenz und Herkunft
-
-Die Firmware basiert auf BreezedudeGS. Die Projektlizenz liegt in
-[LICENSE.txt](LICENSE.txt).
-
-Enthaltene Bibliotheken und Ressourcen verwenden ihre eigenen Lizenzen:
-
-- Adafruit GFX
-- ArduinoJson
-- LunaSVG und PlutoVG
-- RadioLib
-- Waveshare e-Paper-Treiber
-- FlatWidgetSans / Lato
