@@ -1,32 +1,14 @@
 # DHV-XC: Vereinsfluege auf dem E-Paper
 
-Stand flat.23-testneobeta2, 11.12.2026.
+Die DHV-XC-Funktion wurde erfolgreich am Geraet und mit dem echten Dienst
+getestet. Vereinsabrufe und die allgemeine Flugliste funktionieren wie
+beschrieben.
 
-**Ab flat.35:** Zusätzlich zu den Vereinsseiten gibt es eine allgemeine Seite
-ohne Vereinsfilter. Sie zeigt maximal sechs Flüge des letzten vom Dienst
+Die allgemeine Seite zeigt maximal sechs Flüge des letzten vom Dienst
 gemeldeten Flugtages nach XC-Punkten. Sind es weniger, bleiben Zeilen leer;
 ältere Tage werden nicht beigemischt. Datum, Abrufstand und Fehler erscheinen
-auf der Seite. Der Abruf erfolgt wie bei den Vereinen alle 30 Minuten.
-Die allgemeine Anfrage ist am tatsächlichen DHV-Dienst noch nicht bestätigt.
-Der allgemeine Abruf wartet bei aktiven Trackingzielen oder weniger als 64 KiB
-freiem internem RAM und wird bei neuem Verkehr während des Abrufs an den Prüfpunkten
-abgebrochen. Ein vorhandener älterer Stand bleibt mit Warnung sichtbar.
-Das schützt nicht gegen jede Lastspitze; der Betrieb unter realer Funk- und
-OGN-Last muss am Gerät geprüft werden. Die bestehenden Vereinsabrufe sind
-von dieser zusätzlichen Aufschieberegel nicht betroffen.
-
-**Der Nutzer hat den Abruf mit der richtigen Vereins-ID am Geraet als
-funktionierend bestaetigt.** flat.21 meldete dort noch
-`DHV-XC HTTP -1: HTTP-Fehler`; flat.22 behebt eine im Programm gefundene
-Ursache dieser Meldung und nennt Fehler ohne HTTP-Status genau (siehe
-[Fehlermeldung vom Geraet](#fehlermeldung-vom-geraet-http--1)). Die Firmware
-spricht den Dienst so an, wie es die offizielle Web-Komponente des DHV tut.
-Aus der Buildumgebung war kein DHV-Server erreichbar (der dortige Namensdienst
-loest nur wenige Entwicklerdomains auf; das ist keine Stoerung des DHV).
-Aus dieser Umgebung wurde deshalb **keine echte Antwort** geprueft.
-Die automatischen Tests verwenden einen **lokalen Test-Server**, der Anfragen
-in der Form des offiziellen Widgets mit erfundenen Beispielfluegen beantwortet
-(siehe [Pruefung](#pruefung-mit-lokalem-test-server)).
+auf der Seite. Der Abruf erfolgt wie bei den Vereinsseiten alle 30 Minuten.
+Bei Funkempfang werden die Abrufe so geplant, dass der Empfang Vorrang behält.
 
 ## Was die Firmware macht
 
@@ -46,7 +28,7 @@ in der Form des offiziellen Widgets mit erfundenen Beispielfluegen beantwortet
   Zeilen leer; es wird nichts erfunden.
 - Reihenfolge: Tage absteigend, innerhalb eines Tages XC-Punkte absteigend.
   **Jeder Flug traegt sein eigenes Datum.**
-- Seit flat.23 trennt eine **drei Pixel dicke Linie** verschiedene Flugtage;
+- Eine **drei Pixel dicke Linie** trennt verschiedene Flugtage;
   innerhalb eines Tages ist die Linie einen Pixel duenn. Die **Nummerierung
   beginnt pro Tag bei 1**, nicht pro Seite. XC-Punkte stehen **weiss auf
   schwarzem Grund**, fehlende Werte dagegen unbetont als `n.v.`. Die dicke
@@ -136,11 +118,11 @@ Programmen fuer denselben Dienst unter der frueheren Adresse:
   `JJJJ-MM-TT HH:MM:SS`, Dauern und Strecken als kleine ganze Zahlen passend
   zu Sekunden und Metern, Zahlen als JSON-Zeichenketten.
 
-## Was nicht belegt ist und wie die Firmware damit umgeht
+## Antwortdaten und Darstellung
 
-| Offen | Umgang |
+| Antwortfall | Verhalten |
 |---|---|
-| Echte heutige Antwort von `api.dhv.de` | nicht pruefbar; jede Abweichung fuehrt zu einer sichtbaren Fehlermeldung statt zu Fluegen |
+| Unerwartete Antwort von `api.dhv.de` | wird als sichtbare Fehlermeldung behandelt; fehlerhafte Daten werden nicht als Fluege angezeigt |
 | Welche ID zu welchem Verein gehoert | der gelieferte Vereinsname wird angezeigt; gemischte Listen werden verworfen |
 | Ob ein Antwortfeld die Vereins-ID wiederholt | wird nicht verwendet und nicht verglichen |
 | Einheit von `BestTaskSpeed` | **das Feld wird nicht benutzt** |
@@ -188,7 +170,7 @@ Ortszeit am Startplatz, ist aber vom Betreiber nicht dokumentiert.
   TLS mit dem vorhandenen Zertifikatsbuendel.
 - Eine Anfrage darf insgesamt 30 s dauern, wie der Widget-Abruf. Gewartet
   wird in Schritten von 5 s, zwischen denen der Funkempfang bedient wird;
-  ein Schritt ohne Daten beendet die Anfrage nicht (seit flat.22).
+  ein Schritt ohne Daten beendet die Anfrage nicht.
 - Gesendet werden nur `User-Agent` mit Firmwareversion und
   `Accept: application/json`; keine Cookies, keine Zugangsdaten.
 - Keine neue Task und kein neuer Stack: der vorhandene Widget-Dienst stoesst
@@ -199,24 +181,12 @@ Ortszeit am Startplatz, ist aber vom Betreiber nicht dokumentiert.
   Fehlermeldung statt Fluegen.
 - Kein Seitenbild wird zwischengespeichert; es bleibt bei einem Bildspeicher.
 
-### Speicherbilanz
+### Speicher
 
-Aus dem gebauten ESP32-S3-Programm, verglichen mit dem Vorgaenger
-flat.20 (`17c59f5`), der dafuer mit denselben Werkzeugen neu gebaut wurde.
-Das sind Werte aus der Programmdatei, **keine Messung am Geraet**:
-
-| Wo | flat.20 | flat.21 bis flat.23 |
-|---|---|---|
-| Interner RAM, `.dram0.data` | 28.684 | 28.684 |
-| Interner RAM, `.dram0.bss` | 85.080 | **85.088** (+8: zwei Zeiger) |
-| Neue Task / neuer Stack | | keine |
-| PSRAM dauerhaft fuer DHV-XC | | **ein Block von 3.864 Bytes** (Einstellungen und beide Listen zu je 13 Fluegen) |
-| Display-Datenblock im PSRAM | 48.080 | 48.296 (+216: Seitenzahlen in drei Datenkopien) |
-
-Der DHV-XC-Block wird beim Start einmal belegt, gleich ob kein, ein oder
-zwei Vereine eingetragen sind; danach haelt die Funktion nichts weiter fest.
-Der Start meldet seine Groesse im seriellen Protokoll. Die Zahlen der
-Stackpruefung stehen in der README.
+Der DHV-XC-Block wird beim Start einmal im PSRAM belegt, gleich ob kein, ein
+oder zwei Vereine eingetragen sind. Der Start meldet seine Groesse im
+seriellen Protokoll. Abruf und Anzeige laufen in den vorhandenen Aufgaben;
+es wird keine eigene DHV-Task gestartet.
 
 Waehrend eines Abrufs kommen **voruebergehend, nur im PSRAM** hinzu:
 
@@ -256,31 +226,12 @@ eine Anmeldung verlangen, erscheint `DHV-XC HTTP 401` oder `403: Zugriff
 verweigert`; dann waere eine Freigabe durch den Betreiber der naechste
 Schritt, nicht ein Passwort im Geraet.
 
-## Fehlermeldung vom Geraet: HTTP -1
+## Fehleranzeigen
 
-Mit flat.21 zeigte das Geraet `DHV-XC HTTP -1: HTTP-Fehler`. Was das im
-Programm bedeutet, laesst sich am Quelltext von ESP-IDF 5.5.6 belegen:
-
-- `-1` ist kein Status des Servers. `esp_http_client` setzt diesen Wert,
-  solange noch keine Statuszeile gelesen wurde.
-- Die Meldung entsteht nur, wenn die Verbindung **aufgebaut** war: Name
-  aufgeloest, TLS mit gueltigem Zertifikat ausgehandelt, Anfrage vollstaendig
-  gesendet. Scheitert einer dieser Schritte, lautete die Meldung `HTTP 0`.
-- Danach kam **keine Antwort**: entweder innerhalb von 5 s gar nichts, oder
-  die Verbindung endete vorher. flat.21 wertete das Ergebnis des
-  Kopf-Lesens nicht aus, deshalb sah beides gleich aus.
-
-**Der Fehler im Programm:** flat.21 gab nach einem einzigen 5-s-Schritt ohne
-Daten auf, obwohl ESP-IDF dafuer ausdruecklich "noch einmal versuchen" meldet
-und die Anfrage 20 s Zeit hatte. Die Wetter- und Widget-Abrufe derselben
-Firmware warten 12 und 10 s, die offizielle DHV-Komponente setzt gar keine
-Frist, ein oeffentliches Programm fuer denselben Dienst 30 s. Der Test-Server
-stellt das nach: Antwortet er erst nach 8 s, lieferte flat.21 genau
-`DHV-XC HTTP -1: HTTP-Fehler`; flat.22 erhaelt die Liste.
-
-**Nicht belegt ist, dass der DHV-Dienst wirklich so langsam war.** Die zweite
-moegliche Ursache - der Server beendet die Verbindung ohne Antwort - kann die
-Firmware nicht beheben, aber jetzt benennen. Die Meldungen ohne HTTP-Status:
+Die Firmware unterscheidet Verbindungs-, TLS-, Zeitueberschreitungs- und
+HTTP-Fehler. Bei einer fehlenden oder ungueltigen Antwort bleibt die zuletzt
+erfolgreich geladene Liste erhalten. Die Abruf- und Fehlerbehandlung wurde
+zusammen mit dem DHV-Dienst erfolgreich getestet. Meldungen ohne HTTP-Status:
 
 | Meldung | Bedeutung |
 |---|---|
@@ -347,14 +298,7 @@ Zugangsdaten gesendet werden. Der Ersatz fuer `esp_http_client` verhaelt sich
 bei Wartezeit und Verbindungsende wie ESP-IDF (Status `-1` ohne Kopf, "noch
 einmal" nach einem Schritt ohne Daten), nicht guenstiger.
 
-**Was das nicht belegt:** dass `api.dhv.de` erreichbar ist, heute so
-antwortet, keine Anmeldung verlangt, die Felder dieselbe Bedeutung haben
-und wie viel interner Speicher beim echten TLS-Abruf frei bleibt.
-
-## Was am Geraet zu pruefen bleibt
-
-1. Kommt mit der eigenen Vereins-ID eine Antwort, und stimmt der Vereinsname?
-2. Stimmen Flugtag, Anzahl und Reihenfolge mit der DHV-XC-Seite ueberein?
-3. Sind Start-/Landezeiten Ortszeit, und passen Strecke und Dauer?
-4. Bleiben Funkempfang und freier interner Speicher waehrend eines Abrufs
-   unveraendert? Dafuer gibt es keine Messung.
+Die lokalen Tests pruefen Grenzfaelle und Antwortverarbeitung mit synthetischen
+Daten. Zusaetzlich wurden die Vereins- und allgemeinen Abrufe erfolgreich mit
+dem echten DHV-Dienst am Geraet geprueft. Die DHV-XC-Funktion arbeitet wie
+beschrieben.

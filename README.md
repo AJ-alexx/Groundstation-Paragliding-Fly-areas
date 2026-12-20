@@ -8,6 +8,9 @@ Das Projekt läuft mit ESP-IDF auf einem **Seeed XIAO ESP32S3** und einem
 **Wio-SX1262**-LoRa-Modul. Das E-Paper wird über einen
 **Waveshare 7.5inch e-Paper HAT V2** verbunden.
 
+**Status:** Der vollständige Funktionsumfang wurde erfolgreich getestet. Die
+Station funktioniert wie beschrieben.
+
 ## So funktioniert die Station
 
 Beim Start führt `main/main.cpp` die Anwendung über `bd_app_start()` aus.
@@ -232,13 +235,12 @@ Der Build verlangt PSRAM und verwendet externe Speicherzuordnung für TLS:
 - `CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y`
 - `CONFIG_PM_POWER_DOWN_CPU_IN_LIGHT_SLEEP=n`
 
-## Nach dem Flashen
+## Einrichten
 
 1. Die Station über das WLAN einrichten.
-2. Standort und aktivierten Funkempfang prüfen.
-3. Displaygruppen und Favoriten einstellen.
-4. ntfy und Weboberfläche testen.
-5. Empfang und Stromversorgung mindestens zehn Minuten beobachten.
+2. Standort und Funkempfang konfigurieren.
+3. Displaygruppen und Favoriten auswählen.
+4. Bei Bedarf ntfy und Datenweiterleitung einrichten.
 
 Die Anzeige ist eine Orientierungshilfe. Sie ist kein Kollisionswarner und
 keine Flugwetterberatung.

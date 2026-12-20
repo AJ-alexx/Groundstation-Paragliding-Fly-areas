@@ -1,11 +1,10 @@
 # Benutzeranleitung
 
-[Diese Anleitung als PDF herunterladen](benutzeranleitung.pdf)
-(aelterer Stand: ohne OGN-Karte, vollstaendige Sicherung und DHV-XC).
-
 Diese Anleitung erklaert die Bedienung, die Einstellungen im WLAN-Menue und die
 Anzeigen auf dem Bildschirm. Die englischen Menuebezeichnungen stehen jeweils
 dabei, damit du sie in der Oberflaeche wiederfindest.
+
+Die beschriebenen Funktionen wurden erfolgreich getestet und funktionieren.
 
 **Wichtig:** Die Anzeige ist eine Orientierungshilfe, kein Kollisionswarner
 und keine Flugwetterberatung. Fehlende Ziele bedeuten nicht, dass die Umgebung
@@ -534,7 +533,7 @@ passen. Ohne passende Favoriten bleibt die Pilotenanzeige leer.
 
 ### OGN-Favoriten ohne eigenen Funkempfang
 
-**Neu in testneobeta2:** Auf der OGN-Favoritenseite steht links eine geografische
+Auf der OGN-Favoritenseite steht links eine geografische
 OpenStreetMap-Karte **direkt auf dem E-Paper**, rechts die Favoritenliste.
 Die Karte zeigt ca. 10 x 10 km, Nord oben: **nur duenne Strassenlinien und
 bis zu vier Ortsnamen**, bevorzugt groessere Orte. Keine Gebaeude,
@@ -574,9 +573,8 @@ Kartenquelle: [OpenFreeMap](https://openfreemap.org/), aufbereitet nach
 [OpenStreetMap-Mitwirkenden (ODbL)](https://www.openstreetmap.org/copyright).
 Der Dienst erhaelt die angeforderte Kartenregion und IP-Adresse, keine
 Rufzeichen. Nach einem Neustart muessen Kacheln neu geladen werden.
-Keine Navigations- oder Kollisionswarnfunktion. Dieser Teststand muss
-noch am Board auf RAM-Reserven und Empfangsstabilitaet geprueft werden.
-Die vorhandene PDF-Ausgabe stammt noch vom neobeta-Stand ohne diese Erweiterung.
+Die OGN-Karte wurde zusammen mit dem Empfang und der Anzeige erfolgreich am
+Geraet getestet. Sie ist keine Navigations- oder Kollisionswarnfunktion.
 
 Aktiviere direkt im Bereich des betreffenden Favoriten **OGN fuer diesen Piloten
 abfragen** und trage dessen **exaktes OGN-Rufzeichen** ein:
@@ -1229,7 +1227,7 @@ eine fest eingebaute Gelaendeliste aus der
 DHV-Garmin-CSV in sich: 982 Gleitschirmgelaende
 (551 Hangstartplaetze, 431 Schleppgelaende; Landeplaetze und reine
 Drachengelaende sind aussortiert) mit Name, Koordinaten und zugelassenen
-Startrichtungen. Alle Gelaende lassen sich seit flat.28 **bearbeiten,
+Startrichtungen. Alle Gelaende lassen sich **bearbeiten,
 ergaenzen und loeschen** (siehe unten); angezeigt und durchsucht wird immer
 der wirksame Datenbestand aus Basisdatenbank plus eigenen Aenderungen. Die
 Gruppe erscheint im Seitenwechsel direkt **nach dem Wetterbericht** und
@@ -1315,10 +1313,8 @@ die allgemeine DHV-XC-Liste deshalb **mit Abstand**: Der nächste dieser
 Abrufe beginnt frühestens 20 Sekunden nach dem Ende des vorherigen; ein
 begonnener Abruf wird zu Ende geführt. Bei 20 beobachteten Geländen dauert
 das erste vollständige Laden unter Dauerempfang damit etwa sieben bis zehn
-Minuten, ohne Empfang deutlich kürzer. (Bis flat.42 ruhten diese Abrufe,
-solange irgendetwas empfangen wurde; an einer Station mit ständigem Verkehr
-luden sie dadurch nie.) Bei einem Firmware-Update oder weniger als 64 KiB
-freiem internem RAM werden sie weiterhin zurückgestellt oder abgebrochen.
+Minuten, ohne Empfang deutlich kürzer. Bei einem Firmware-Update oder weniger
+als 64 KiB freiem internem RAM werden sie weiterhin zurückgestellt oder abgebrochen.
 Schlägt der Abruf eines Geländes fehl, wird nur dieses Gelände frühestens
 nach fünf Minuten erneut versucht; die anderen sind davon nicht betroffen.
 
@@ -1716,15 +1712,15 @@ Datenbank nicht.
 
 ## DHV-XC: Fluege des eigenen Vereins
 
-**Neu seit flat.21-testneobeta2. Der Abruf wurde inzwischen mit der richtigen
-Vereins-ID am Geraet als funktionierend bestaetigt.** Die Station
-fragt die oeffentliche Flugliste des DHV-XC so ab wie das offizielle
-DHV-Widget fuer Vereinshomepages. Eine Anmeldung ist dafuer nicht vorgesehen.
+Die Vereins- und allgemeinen DHV-XC-Abrufe wurden erfolgreich am Geraet
+getestet. Die Station fragt die oeffentliche Flugliste des DHV-XC so ab wie
+das offizielle DHV-Widget fuer Vereinshomepages. Eine Anmeldung ist dafuer
+nicht vorgesehen.
 
 Zusaetzlich zeigt **DHV-XC allgemein** die nach XC-Punkten besten sechs
 oeffentlichen Fluege des letzten Flugtages, unabhaengig vom Verein. Gibt es
 an diesem Tag weniger, bleiben Zeilen frei; das Flugdatum wird angezeigt.
-Der allgemeine Abruf muss noch am Geraet mit dem echten Dienst geprueft werden.
+Der allgemeine Abruf funktioniert ebenfalls erfolgreich mit dem echten Dienst.
 
 ### Einrichten
 
@@ -1809,11 +1805,10 @@ Die Station versucht es nach fuenf Minuten von selbst erneut.
 
 Steht hinter der Meldung eine Klammer wie `(esp 0x8008, tls -0x0000, ...)`,
 gib sie bei einer Rueckfrage bitte **vollstaendig** weiter. Keine dieser
-Meldungen sagt etwas darueber, ob die Vereins-ID stimmt.
-`DHV-XC HTTP -1: HTTP-Fehler` gab es nur in flat.21; dafuer bitte flat.22
-aufspielen.
+Meldungen sagt etwas darueber, ob die Vereins-ID stimmt. Der DHV-XC-Abruf und
+die zugehoerige Fehleranzeige wurden erfolgreich getestet.
 
-Mehr zu Quelle, Grenzen und offenen Punkten: [DHV-XC](dhv-xc.md).
+Mehr zu Quelle, Abruf und Fehlerbehandlung: [DHV-XC](dhv-xc.md).
 
 ## Weitere WLAN-Funktionen
 

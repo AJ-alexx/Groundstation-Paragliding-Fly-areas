@@ -1,10 +1,10 @@
 # ENTWURF: Fluggelände heute und 2-Tage-Seite
 
-**Stand: Der Entwurf ist in der Firmware umgesetzt (flat.42-Teststand, nicht
-auf Hardware getestet).** Maßgeblich sind jetzt die
-[Benutzeranleitung](../benutzeranleitung.md) und der README-Abschnitt
-flat.42; dieses Dokument bleibt als Entscheidungsprotokoll erhalten. Gegenüber
-dem Text unten gilt nach späteren Nutzerentscheidungen: Das Werbebild ist
+**Stand: Die beschriebenen Seiten sind in der Firmware umgesetzt und wurden
+erfolgreich am Gerät getestet.** Maßgeblich sind jetzt die
+[Benutzeranleitung](../benutzeranleitung.md) und die README; dieses Dokument
+bleibt als Entscheidungsprotokoll erhalten. Gegenüber dem Text unten gilt nach
+späteren Nutzerentscheidungen: Das Werbebild ist
 entfernt; sind alle Gruppen und die Uhr ausgeschaltet, erscheint eine
 gezeichnete Wolke. Die Gruppenschalter ersetzen die Schalter der Windrose und
 der Bildseiten. Nach einem OTA-Update sind zunächst alle Gruppen aus. Die

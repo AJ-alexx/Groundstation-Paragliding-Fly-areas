@@ -239,8 +239,8 @@ Display settings are included in configuration export/import.
 An enabled OGN entry requires both a favorite match and its exact callsign.
 For older API clients, omitting both OGN fields for an index defaults it to
 disabled; supplying only one or invalid types/identities fails the entire save.
-The testneobeta2 web importer merges missing fields from the freshly read
-device configuration; older backups no longer disable existing OGN entries.
+The web importer merges missing fields from the freshly read device
+configuration; backups that omit OGN fields do not disable existing entries.
 
 OGN uses a separate read-only filtered APRS connection, independently of uplink.
 Only positions less than 180 seconds old by their UTC measurement timestamp
@@ -269,8 +269,8 @@ source labels are combined. No location/name heuristics are used for identity.
 Display NVS version 8 preserves version 1/2 favorites and filters, version 3
 widget settings, and version 4/5 background/page preferences. OGN starts
 disabled on migration. Versions 1-3 default to white background and three
-weather symbols per day. This describes NVS migration, not web backup import:
-testneobeta2 imports preserve current values for absent fields.
+weather symbols per day. This describes NVS migration, not web backup import.
+Imports preserve current values for absent fields.
 The protected save/config/export protocol adds:
 
 | Field | Type / values |
@@ -336,7 +336,7 @@ position, including favorites. Their flight trails contain only received
 positions from the last three minutes; gaps in that window are joined, while
 older points are removed. Original web-table retention is unchanged.
 
-## testneobeta2: zugeordnete Sicherungsbestaetigungen
+## Zugeordnete Sicherungsbestaetigungen
 
 `config` akzeptiert optional eine positive 32-Bit-`requestId` und gibt sie
 unveraendert in seiner `type: "config"`-Antwort zurueck. Geheimnisse bleiben
@@ -357,7 +357,7 @@ ihre Zustellung und die anschliessende Ruecklesung koennen trotzdem durch
 einen Verbindungswechsel scheitern.
 
 Der Browser exportiert ein flaches JSON mit `_backupVersion: 1` und allen
-konfigurierbaren Feldern der fuenf Gruppen (seit flat.21 auch DHV-XC), inkl.
+konfigurierbaren Feldern der fuenf Gruppen und DHV-XC, inkl.
 WLAN-Passwoertern und ntfy-Token. Nur entsperrt und aus einer frisch angeforderten vollstaendigen
 Konfiguration, nicht aus alten UI-Daten. Keine Passworthashes, Sitzungen,
 automatischen Portal-/Geraeteidentitaeten oder Laufzeitcaches.
@@ -368,7 +368,7 @@ Alle Gruppen vor dem ersten Schreiben pruefen, dann einzeln bestaetigt
 speichern, WLAN zuletzt und anschliessend Konfiguration vergleichen.
 Kein atomarer Gesamtimport und kein Erfolg ohne bestaetigte Ruecklesung.
 
-## flat.21-testneobeta2: DHV-XC-Vereine
+## DHV-XC-Vereine
 
 `config` enthaelt zusaetzlich `dhvClub1..2` (Vereins-ID als Text, leer = kein
 Verein), `dhvLabel1..2` (eigener Anzeigename) und `dhvStatus1..2`. Kann der
@@ -399,11 +399,11 @@ Flugliste des bisherigen Vereins.
 `dhv_status` (lesend, ohne Sitzung) liefert
 `{"type":"dhv_status","dhvStatus1":...,"dhvStatus2":...}`.
 Der Status nennt den von DHV-XC gelieferten Vereinsnamen, Flugtag, Anzahl,
-Stand und den letzten Fehler. Seit flat.22 lautet ein Fehler mit HTTP-Status
+Stand und den letzten Fehler. Ein Fehler mit HTTP-Status lautet
 `DHV-XC HTTP <Status>: <Bedeutung>`; ohne Status (keine Verbindung, keine
 Antwort) nennt er den Schritt und die Codes der Uebertragungsschicht, z. B.
 `DHV-XC: Verbindung endet ohne Antwort (esp 0x8008, tls -0x0000, cert 0x0,
 errno 0)`. Der Status steht bewusst nicht im zyklischen
 `status`-Frame, dessen Groesse begrenzt ist. Fluglisten werden ueber die
-Web-API nicht ausgegeben. Quelle, Grenzen und offene Punkte:
+Web-API nicht ausgegeben. Quelle und weitere Funktionsdetails:
 [dhv-xc.md](dhv-xc.md).
