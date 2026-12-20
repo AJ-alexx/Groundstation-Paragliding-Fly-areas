@@ -4,6 +4,39 @@
 > Repository veröffentlicht den daraus abgeleiteten Stand `testneobeta3`
 > für die unten genannte Hardware.
 
+## Beispielseiten auf dem E-Paper-Display
+
+Die Beispielbilder zeigen verschiedene Seiten auf dem 800 × 480 Pixel grossen
+E-Paper-Display. Die dargestellten Werte und Piloten sind Beispieldaten, keine
+Livewerte oder Flugwetterberatung.
+
+<table>
+<tr>
+<td><strong>Heute Fluggelände</strong><br><img src="docs/images/empfang-heute.png" alt="Heute-Fluggelände-Seite auf dem E-Paper-Display" width="400"></td>
+<td><strong>Vorausschau Fluggelände</strong><br><img src="docs/images/fluggelaende-vorausschau.png" alt="Fluggelände-Vorausschau auf dem E-Paper-Display" width="400"></td>
+</tr>
+<tr>
+<td><strong>Winddiagramm am Gelände</strong><br><img src="docs/images/fluggelaende-stunden.png" alt="Winddiagramm für ein Fluggelände auf dem E-Paper-Display" width="400"></td>
+<td><strong>Kompass: Gelände nach Entfernung</strong><br><img src="docs/images/kompass-gelaendeliste.png" alt="Kompass-Fluggebiete mit Gelände nach Entfernung auf dem E-Paper-Display" width="400"></td>
+</tr>
+<tr>
+<td><strong>Radar und Piloten</strong><br><img src="docs/images/bedienung-radar.png" alt="Radar-Seite mit Piloten und Wetter-Widget auf dem E-Paper-Display" width="400"></td>
+<td><strong>Wetterbericht</strong><br><img src="docs/images/bedienung-wetterbericht.png" alt="Wetterbericht auf dem E-Paper-Display" width="400"></td>
+</tr>
+<tr>
+<td><strong>DHV-XC-Flüge</strong><br><img src="docs/images/bedienung-dhv-xc.png" alt="DHV-XC-Flugübersicht auf dem E-Paper-Display" width="400"></td>
+<td><strong>Wetter-Widget</strong><br><img src="docs/images/bedienung-widget.png" alt="Wetter-Widget auf dem E-Paper-Display" width="400"></td>
+</tr>
+<tr>
+<td><strong>Uhr</strong><br><img src="docs/images/bedienung-uhr.png" alt="Uhrseite auf dem E-Paper-Display" width="400"></td>
+<td><strong>ntfy-Nachricht</strong><br><img src="docs/images/bedienung-ntfy.png" alt="ntfy-Nachricht auf dem E-Paper-Display" width="400"></td>
+</tr>
+<tr>
+<td><strong>Stationsübersicht</strong><br><img src="docs/images/stationsuebersicht.png" alt="Technische Stationsübersicht auf dem E-Paper-Display" width="400"></td>
+<td></td>
+</tr>
+</table>
+
 **Bedienung und Einstellungen:** [Benutzeranleitung mit Beispielbildern](docs/benutzeranleitung.md).
 Auch als [PDF zum Herunterladen](docs/benutzeranleitung.pdf) verfuegbar.
 Die PDF zeigt noch neobeta; die neue OGN-Karte ist in der Markdown-Anleitung beschrieben.
