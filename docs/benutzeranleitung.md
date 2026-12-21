@@ -682,7 +682,8 @@ werden dabei zusammen abgefragt. Die Pfeile zeigen, **wohin** der Wind weht,
 die Richtungsangabe dagegen, **woher** er kommt.
 Der Verlauf wird im Arbeitsspeicher gesammelt: Nach einem Neustart oder
 Stationswechsel fuellt er sich erst wieder, fehlende Messungen bleiben Luecken.
-Die Messzeit steht in UTC. Bei einer mehr als 15 Minuten alten Messung erscheint
+Die Verlaufsskala endet bei der letzten Messung, nicht unbedingt bei der
+aktuellen Uhrzeit. Die Messzeit steht in UTC. Bei einer mehr als 15 Minuten alten Messung erscheint
 **VERALTET**, auch wenn der Internetabruf erfolgreich war. Die Werte sind
 Messungen der ausgewaehlten Station und keine Flugfreigabe.
 

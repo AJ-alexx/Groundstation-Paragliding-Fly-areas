@@ -222,7 +222,7 @@ std::string stationWidgetSvg(unsigned provider, uint32_t station, const StationH
   }
   svg += "<text x=\"10\" y=\"164\" font-size=\"8\">-30 min</text>"
          "<text x=\"146\" y=\"164\" font-size=\"8\">-15 min</text>"
-         "<text x=\"287\" y=\"164\" font-size=\"8\">jetzt</text></svg>";
+         "<text x=\"281\" y=\"164\" font-size=\"8\">letzte</text></svg>";
   return svg;
 }
 
