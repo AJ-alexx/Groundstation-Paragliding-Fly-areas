@@ -661,7 +661,7 @@ void displayBegin(bool resetSettings) {
   forecastBegin();
   mapsBegin();
   widgetsBegin();
-  if (!panelQueue || xTaskCreatePinnedToCore(runPanel, "epaper", 12288, nullptr, 1,
+  if (!panelQueue || xTaskCreatePinnedToCore(runPanel, "epaper", 14336, nullptr, 1,
                                             &panelTaskHandle, 1) != pdPASS) {
     Serial.println("E-Paper: insufficient RAM for queue/task. Radio remains active.");
     setPanelState(PanelState::Error);

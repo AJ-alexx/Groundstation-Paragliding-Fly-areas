@@ -611,7 +611,7 @@ bool bd_web_start() {
   // needs two or three.
   config.max_open_sockets = 5;
   config.lru_purge_enable = true;
-  config.stack_size = 7168;
+  config.stack_size = 8192;
   config.recv_wait_timeout = 10;
   config.send_wait_timeout = 5;
   config.uri_match_fn = httpd_uri_match_wildcard;
