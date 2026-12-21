@@ -1467,11 +1467,14 @@ ueberlastungsfreien Betrieb.
 **Gruppenbild.** Vor den Seiten steht das Gruppenbild **Fluggelände**.
 Welches Bild erscheint, entscheidet **ausschließlich der heutige Tag**: Hat
 heute mindestens ein beobachtetes Gelände eine fliegbare Stunde zwischen 09
-und 19 Uhr, kommt das Foto eines startenden Piloten; sonst sitzt ein Pilot
-mit Gleitschirmrucksack am Startplatz. Rechts auf dem Bild stehen die heute
-passenden Gelände in derselben Reihenfolge wie auf der Heute-Seite, bei
+und 19 Uhr, die gerade läuft oder noch bevorsteht, kommt das Foto eines
+startenden Piloten; sonst sitzt ein Pilot mit Gleitschirmrucksack am
+Startplatz. Rechts auf dem Bild stehen die heute
+noch passenden Gelände in derselben Reihenfolge wie auf der Heute-Seite, bei
 vielen in zwei kleineren Spalten. Lange Namen werden gekürzt; passen selbst
 dann nicht alle auf das Bild, nennt es die Anzahl der weiteren Gelände.
+Die Heute-Seite selbst bleibt unverändert und zeigt auch Gelände, deren
+passende Stunden bereits vergangen sind.
 Konnte heute für **kein** Gelände
 etwas geprüft werden (keine Ortsprognose geladen), erscheint der sitzende
 Pilot mit dem Hinweis **Keine Prognosedaten**. Fehlende Daten gelten weder
