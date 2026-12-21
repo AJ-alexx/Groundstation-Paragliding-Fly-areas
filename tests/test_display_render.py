@@ -48,8 +48,12 @@ static flat::DisplayConfig loadConfig(const void* bytes, size_t size) {
   } storage = {bytes};
   flat::DisplayConfig panelConfig;
   bool loaded = false;
+  bool oldWidgets = true;
 """ + migration + """
   assert(loaded);
+  if (oldWidgets)
+    for (auto& widget : panelConfig.widgets.slots) widget.provider = 0;
+  panelConfig.version = 10;
   return panelConfig;
 }
 """ + canvas + """

@@ -1,7 +1,9 @@
 #include "widgets.h"
 #include "maps.h"
 #include "dhv.h"
+#include "station_widget.h"
 
+#include <algorithm>
 #include <string>
 #include <string.h>
 #include <time.h>
@@ -26,20 +28,52 @@ extern const uint8_t boldEnd[] asm("_binary_FlatWidgetSans_Bold_ttf_end");
 namespace {
 struct CachedWidget {
   flat::WidgetConfig key;
+  flat::StationHistory history;
+  int64_t measurementTime = 0;
   uint8_t* pixels = nullptr;
   uint32_t receivedMs = 0, attemptedMs = 0, retryMs = 0;
   bool attempted = false, loading = false;
   bool refresh = false;  // asked to fetch again now, not started yet
+  uint32_t holfuyGeneration = 0;
   char error[96] = {};
 };
 CachedWidget cache[flat::MAX_WIDGETS];
 SemaphoreHandle_t mutex = nullptr;
 const char* startupError = "Widgetdienst startet";
 constexpr size_t MAX_BODY = 262144;
+struct HolfuyBatch {
+  std::string body;
+  uint32_t ids[5] = {};
+  unsigned count = 0;
+  uint32_t attemptedMs = 0, generation = 0;
+  bool attempted = false, valid = false;
+};
+HolfuyBatch holfuy;
+struct WindbirdEntry {
+  uint32_t station = 0, attemptedMs = 0;
+  bool attempted = false, valid = false;
+  flat::StationMeasurement measurement;
+};
+WindbirdEntry windbirds[flat::MAX_WIDGETS];
 
-bool download(const flat::WidgetConfig& config, std::string& svg, char* error, size_t size) {
+WindbirdEntry& windbirdEntry(uint32_t station, uint32_t now) {
+  WindbirdEntry* oldest = &windbirds[0];
+  for (auto& entry : windbirds) {
+    if (entry.station == station) return entry;
+    if (!entry.station) oldest = &entry;
+    else if (oldest->station && now - entry.attemptedMs > now - oldest->attemptedMs)
+      oldest = &entry;
+  }
+  *oldest = WindbirdEntry();
+  oldest->station = station;
+  return *oldest;
+}
+
+bool download(const flat::WidgetConfig& config, std::string& svg, char* error, size_t size,
+              const char* overrideUrl = nullptr) {
   char url[300];
-  if (!flat::widgetUrl(config, url, sizeof(url))) {
+  if (overrideUrl ? snprintf(url, sizeof(url), "%s", overrideUrl) >= int(sizeof(url))
+                  : !flat::widgetUrl(config, url, sizeof(url))) {
     snprintf(error, size, "Ungueltige Widget-Einstellungen");
     return false;
   }
@@ -51,6 +85,7 @@ bool download(const flat::WidgetConfig& config, std::string& svg, char* error, s
   options.disable_auto_redirect = true;
   auto client = esp_http_client_init(&options);
   if (!client) { snprintf(error, size, "Kein Speicher fuer HTTPS"); return false; }
+  const size_t bodyLimit = config.provider ? 32768 : MAX_BODY;
   bool ok = false;
   const int64_t started = esp_timer_get_time();
   esp_err_t status = ESP_OK;
@@ -82,20 +117,20 @@ bool download(const flat::WidgetConfig& config, std::string& svg, char* error, s
     if (status != ESP_OK) break;
   }
   if (status == ESP_OK) {
-    if (http == 200 && length <= static_cast<int64_t>(MAX_BODY)) {
+    if (http == 200 && length <= static_cast<int64_t>(bodyLimit)) {
       svg.reserve(length > 0 ? static_cast<size_t>(length) : 32768);
       char buffer[1024];
       int count;
       bool tooLarge = false;
       do {
         count = esp_http_client_read(client, buffer, sizeof(buffer));
-        if (count > 0 && svg.size()+count <= MAX_BODY) svg.append(buffer, count);
+        if (count > 0 && svg.size()+count <= bodyLimit) svg.append(buffer, count);
         else if (count > 0) { tooLarge = true; break; }
       } while (count > 0 && esp_timer_get_time()-started < 30000000);
       ok = !tooLarge && count >= 0 && esp_timer_get_time()-started < 30000000 &&
           esp_http_client_is_complete_data_received(client) && !svg.empty() &&
-          svg.size() < MAX_BODY;
-      if (!ok) snprintf(error, size, "SVG zu gross, unvollstaendig oder Zeitlimit");
+          svg.size() < bodyLimit;
+      if (!ok) snprintf(error, size, "Widget-Antwort zu gross, unvollstaendig oder Zeitlimit");
     } else snprintf(error, size, "Widgetdienst: HTTP %d, Laenge %lld", http,
                     static_cast<long long>(length));
   } else snprintf(error, size, "Widget-Verbindung: %s", esp_err_to_name(status));
@@ -130,19 +165,34 @@ void runWidgets(void*) {
       const auto requested = settings.slots[i];
       const bool wanted = requested.station != 0;
       const uint32_t now = millis();
+      WindbirdEntry* bird = requested.provider == 2 && wanted
+          ? &windbirdEntry(requested.station, now) : nullptr;
       xSemaphoreTake(mutex, portMAX_DELAY);
       CachedWidget& item = cache[i];
       if (!wanted || !flat::sameWidget(item.key, requested)) {
-        const bool sameStation = item.key.station == requested.station;
+        const bool sameStation = item.key.station == requested.station &&
+                                 item.key.provider == requested.provider;
         free(item.pixels);
         item.pixels = nullptr;
         item.error[0] = '\0';
         item.loading = false;
-        if (!sameStation) item.attempted = false;
+        if (!sameStation) {
+          item.attempted = false;
+          item.history = flat::StationHistory();
+          item.measurementTime = 0;
+        }
         if (!wanted) item.refresh = false;
         item.key = requested;
       }
+      const bool fromBatch = requested.provider == 1 && holfuy.valid && holfuy.generation &&
+          now - holfuy.attemptedMs < 60000 && item.holfuyGeneration != holfuy.generation &&
+          std::find(holfuy.ids, holfuy.ids + holfuy.count, requested.station) != holfuy.ids + holfuy.count;
+      const bool holfuyWait = requested.provider == 1 && !fromBatch && holfuy.attempted &&
+                              now - holfuy.attemptedMs < 60000;
+      const bool birdRecent = bird && bird->attempted && now - bird->attemptedMs < 60000;
+      const bool birdWait = birdRecent && !bird->valid;
       const bool fetch = wanted && enabled && wifiConnected && time(nullptr) > 1700000000 &&
+          !holfuyWait && !birdWait &&
           (!item.attempted || now-item.attemptedMs >= item.retryMs);
       if (fetch) {
         item.loading = true;
@@ -156,31 +206,111 @@ void runWidgets(void*) {
       uint8_t* pixels = static_cast<uint8_t*>(
           heap_caps_malloc(flat::WIDGET_WIDTH*flat::WIDGET_HEIGHT, MALLOC_CAP_SPIRAM));
       bool ok = false;
+      flat::StationHistory nextHistory;
+      int64_t measurementTime = 0;
       if (!pixels) snprintf(error, sizeof(error), "Widget benoetigt freien PSRAM");
       else if (heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) < 2000000)
         snprintf(error, sizeof(error), "Zu wenig freier PSRAM fuer SVG");
       else {
         std::string svg;
-        const bool ran = bd_net_run([&]() {
-          if (ota_gs_busy()) {
-            snprintf(error, sizeof(error), "Widget wartet auf Sensor-Update");
-            return;
+        flat::StationMeasurement measurement;
+        if (birdRecent) {
+          measurement = bird->measurement;
+          ok = true;
+        } else if (fromBatch) {
+          svg = holfuy.body;
+          ok = true;
+        } else {
+          char batchUrl[160] = {};
+          if (requested.provider == 1) {
+            holfuy.valid = false;
+            holfuy.count = 0;
+            holfuy.ids[holfuy.count++] = requested.station;
+            xSemaphoreTake(mutex, portMAX_DELAY);
+            for (int j = 0; j < flat::MAX_WIDGETS && holfuy.count < 5; ++j) {
+              const auto& candidate = settings.slots[j];
+              if (!candidate.station || candidate.provider != 1 ||
+                  (flat::sameWidget(cache[j].key, candidate) && cache[j].attempted &&
+                   now - cache[j].attemptedMs < cache[j].retryMs) ||
+                  std::find(holfuy.ids, holfuy.ids + holfuy.count, candidate.station) !=
+                      holfuy.ids + holfuy.count) continue;
+              holfuy.ids[holfuy.count++] = candidate.station;
+            }
+            xSemaphoreGive(mutex);
+            std::string address = "https://api.holfuy.com/?s=";
+            for (unsigned j = 0; j < holfuy.count; ++j) {
+              if (j) address += ",";
+              address += std::to_string(holfuy.ids[j]);
+            }
+            address += "&info";
+            snprintf(batchUrl, sizeof(batchUrl), "%s", address.c_str());
           }
-          ok = download(requested, svg, error, sizeof(error));
-        });
-        if (!ran) snprintf(error, sizeof(error), "Widget: Netzwerk beschaeftigt");
+          const bool ran = bd_net_run([&]() {
+            if (ota_gs_busy()) {
+              snprintf(error, sizeof(error), "Widget wartet auf Sensor-Update");
+              return;
+            }
+            if (requested.provider == 1) {
+              holfuy.attempted = true;
+              holfuy.attemptedMs = millis();
+            }
+            if (bird) {
+              bird->attempted = true;
+              bird->attemptedMs = millis();
+              bird->valid = false;
+            }
+            ok = download(requested, svg, error, sizeof(error),
+                          requested.provider == 1 ? batchUrl : nullptr);
+          });
+          if (!ran) snprintf(error, sizeof(error), "Widget: Netzwerk beschaeftigt");
+          if (ok && requested.provider == 1) {
+            holfuy.body = svg;
+            holfuy.valid = true;
+            if (++holfuy.generation == 0) ++holfuy.generation;
+          }
+        }
+        if (ok && requested.provider) {
+          if (!birdRecent)
+            ok = flat::parseStationMeasurement(requested.provider, requested.station,
+                                               svg.c_str(), time(nullptr), measurement,
+                                               error, sizeof(error));
+          if (bird && !birdRecent && ok) {
+            bird->measurement = measurement;
+            bird->valid = true;
+          }
+          if (ok) {
+            xSemaphoreTake(mutex, portMAX_DELAY);
+            nextHistory = item.history;
+            xSemaphoreGive(mutex);
+            if (nextHistory.count && measurement.timestamp <
+                nextHistory.samples[nextHistory.count - 1].timestamp) {
+              snprintf(error, sizeof(error), "Wetterstation: Messzeit ging zurueck");
+              ok = false;
+            } else {
+              nextHistory.add(measurement);
+              measurementTime = measurement.timestamp;
+              svg = flat::stationWidgetSvg(requested.provider, requested.station, nextHistory);
+            }
+          }
+        }
         ok = ok &&
             flat::prepareWidgetSvg(svg, error, sizeof(error)) &&
             flat::renderWidgetSvg(svg, pixels, flat::WIDGET_WIDTH, flat::WIDGET_HEIGHT,
-                                  error, sizeof(error), requested.style < 2);
+                                  error, sizeof(error), requested.provider || requested.style < 2);
       }
       xSemaphoreTake(mutex, portMAX_DELAY);
       item.loading = false;
-      item.retryMs = ok ? flat::WIDGET_REFRESH_MS : 300000;
+      if (requested.provider == 1 && holfuy.generation)
+        item.holfuyGeneration = holfuy.generation;
+      item.retryMs = ok && !requested.provider ? flat::WIDGET_REFRESH_MS : 300000;
       if (ok) {
         free(item.pixels);
         item.pixels = pixels;
         item.receivedMs = millis();
+        if (requested.provider) {
+          item.history = nextHistory;
+          item.measurementTime = measurementTime;
+        }
         item.error[0] = '\0';
       } else {
         free(pixels);
@@ -205,7 +335,10 @@ void widgetsRequestRefresh() {
   for (CachedWidget& item : cache) {
     if (!item.key.station) continue;
     // Due at once; the worker still loads one widget per pass.
-    item.attempted = false;
+    if (item.key.provider && item.attempted && millis() - item.attemptedMs < 60000)
+      item.retryMs = 60000;
+    else
+      item.attempted = false;
     item.refresh = true;
   }
   xSemaphoreGive(mutex);
@@ -243,6 +376,11 @@ bool widgetsLock(flat::Snapshot& snapshot) {
     else {
       image.pixels = cache[i].pixels;
       image.ageMs = now-cache[i].receivedMs;
+      if (cache[i].key.provider && cache[i].measurementTime > 0) {
+        const int64_t age = int64_t(time(nullptr)) - cache[i].measurementTime;
+        image.measurementAgeMs = age <= 0 ? 0 : age >= UINT32_MAX / 1000
+            ? UINT32_MAX - 1 : uint32_t(age * 1000);
+      }
       image.loading = cache[i].loading;
       if (!wifiConnected) snprintf(image.error, sizeof(image.error), "Keine Internetverbindung");
       else if (time(nullptr) <= 1700000000) snprintf(image.error, sizeof(image.error), "Warte auf NTP-Uhrzeit");

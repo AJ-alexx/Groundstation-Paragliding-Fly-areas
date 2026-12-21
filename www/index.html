@@ -598,7 +598,7 @@
       <details class="settings-group" name="display-settings">
         <summary><strong>Wetterstation widgets</strong><span id="displayWidgetCount" class="settings-count">0 / 12 eingerichtet</span></summary>
         <div class="settings-content">
-        <p class="hint">Bis zu zwoelf Original-Widgets von breezedude.de. Stations-ID z.B. 47800 oder w47800.
+        <p class="hint">Bis zu zwoelf Wetterstationen von Breezedude, Holfuy oder Windbird. Stations-ID angeben.
           Empfangene FANET-Wetterstationen bleiben im WLAN sichtbar, erscheinen aber nicht mehr auf dem E-Paper.</p>
         <label class="check"><input type="checkbox" id="displayRadarWeather"><span class="text">Widget im Radar aktivieren</span></label>
         <div class="form-grid">
@@ -614,7 +614,9 @@
           im Seitenwechsel, dazu die oben ausgewaehlten Displayseiten. Die Radar-Auswahl ist unabhaengig.
           Wolken: vor 12 Uhr heute, ab 12 Uhr morgen (Ortszeit). Die Wolkenraster zeigen Bedeckung,
           nicht Schichtdicke. Hoehen sind grobe Modellbereiche; fehlende Werte bleiben sichtbar.
-          Internet und NTP-Uhrzeit erforderlich; Abruf hoechstens einmal pro Minute je Widget.
+          Internet und NTP-Uhrzeit erforderlich; Breezedude hoechstens einmal pro Minute,
+          Holfuy und Windbird normalerweise alle fuenf Minuten. Deren 30-Minuten-Verlauf
+          baut sich nach dem Neustart neu auf.
           Farben werden fuer Schwarz-Weiss gerastert. Keine Mausfunktionen auf dem E-Paper.</p>
         <div id="displayWidgets"></div>
         <button type="button" class="settings-close" data-close-settings>Widgets schliessen</button>

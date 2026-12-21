@@ -19,6 +19,7 @@ struct WidgetConfig {
   uint8_t unit = 0;
   bool page = true;  // Retained for old NVS layout; all configured stations now rotate.
   char timezone[41] = "Europe/Berlin";
+  uint8_t provider = 0;  // Former tail padding; version 9 and older migrate to Breezedude.
 };
 
 enum class ForecastView : uint8_t { Daily = 0, Alternating = 1, Periods = 2 };
@@ -44,6 +45,7 @@ static_assert(offsetof(WidgetSettings, clock) == 630 &&
 struct WidgetImage {
   const uint8_t* pixels = nullptr;
   uint32_t ageMs = 0;
+  uint32_t measurementAgeMs = UINT32_MAX;
   bool loading = false;
   char error[96] = {};
 };

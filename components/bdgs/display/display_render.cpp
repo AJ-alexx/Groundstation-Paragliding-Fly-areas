@@ -999,7 +999,9 @@ static void widgetTile(Adafruit_GFX& g, const Snapshot& snapshot, int slot,
   char status[120], age[20];
   ageText(age, sizeof(age), image.ageMs);
   snprintf(status, sizeof(status), "%sAbruf %s%s%.70s",
-           image.ageMs > WIDGET_STALE_MS ? "VERALTET | " : "", age,
+           (image.ageMs > WIDGET_STALE_MS ||
+            (image.measurementAgeMs != UINT32_MAX && image.measurementAgeMs > WIDGET_STALE_MS))
+               ? "VERALTET | " : "", age,
            image.error[0] ? " | " : "", image.error);
   fitText(g, x+4, y+h+3, status, width-8);
 }

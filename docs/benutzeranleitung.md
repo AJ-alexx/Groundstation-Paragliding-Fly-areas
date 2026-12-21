@@ -657,13 +657,11 @@ die eingerichteten Widgets. Zum Bearbeiten wird jeweils ein Eintrag aufgeklappt.
 
 ### Ein Widget ausfuellen
 
-1. Waehle die gewuenschte Station auf **breezedude.de** aus.
-2. Lies die Stations-ID aus der Adresszeile ab. Beispielsweise bedeutet
-   `?id=w77800` die ID `77800`. Das ist nur ein Beispiel fuer die Schreibweise.
-3. Oeffne den gewuenschten Widget-Eintrag und trage die ID ein. Mit und ohne
-   fuehrendes `w` ist moeglich.
-4. Stelle Darstellung und Zeitraum ein.
-5. Klicke **Display speichern** und pruefe die Bestaetigung.
+1. Waehle den Anbieter **Breezedude**, **Holfuy** oder **Windbird**.
+2. Trage die numerische Stations-ID ein. Bei Breezedude ist auch ein
+   fuehrendes `w` moeglich.
+3. Stelle bei Breezedude Darstellung und Zeitraum ein.
+4. Klicke **Display speichern** und pruefe die Bestaetigung.
 
 Jeder Eintrag mit ausgefuellter Stations-ID erscheint automatisch im
 Seitenwechsel, wenn keine lokalen Piloten angezeigt werden.
@@ -672,9 +670,26 @@ entfernt das Widget; die Auswahl des Radar-Widgets ist davon unabhaengig.
 
 | Einstellung je Eintrag | Bedeutung |
 |---|---|
-| **Breezedude-Stations-ID** | Gewuenschte Station; leer bedeutet unbenutzter Eintrag |
-| **Darstellung** | Windverlauf, Windverlauf mit Windrose, aktueller Wind ohne Verlauf oder Windrose ohne Verlauf |
-| **Zeitraum (Minuten)** | Rueckblick von 30 bis 360 Minuten in 30-Minuten-Schritten |
+| **Anbieter** | Breezedude, Holfuy oder Windbird |
+| **Stations-ID** | Gewuenschte Station; leer bedeutet unbenutzter Eintrag |
+| **Darstellung** | Bei Breezedude: Windverlauf, Windverlauf mit Windrose, aktueller Wind ohne Verlauf oder Windrose ohne Verlauf |
+| **Zeitraum (Minuten)** | Bei Breezedude: Rueckblick von 30 bis 360 Minuten in 30-Minuten-Schritten |
+
+Holfuy- und Windbird-Widgets zeigen Wind, Boee, Richtung und Messzeit sowie
+einen 30-Minuten-Verlauf mit Richtungspfeilen. Die Messdaten werden
+normalerweise alle fuenf Minuten abgerufen; bis zu fuenf Holfuy-Stationen
+werden dabei zusammen abgefragt. Die Pfeile zeigen, **wohin** der Wind weht,
+die Richtungsangabe dagegen, **woher** er kommt.
+Der Verlauf wird im Arbeitsspeicher gesammelt: Nach einem Neustart oder
+Stationswechsel fuellt er sich erst wieder, fehlende Messungen bleiben Luecken.
+Die Messzeit steht in UTC. Bei einer mehr als 15 Minuten alten Messung erscheint
+**VERALTET**, auch wenn der Internetabruf erfolgreich war. Die Werte sind
+Messungen der ausgewaehlten Station und keine Flugfreigabe.
+
+Holfuy: Daten von [Holfuy](https://holfuy.com/), Stationsseite
+`https://holfuy.com/en/data/` gefolgt von der Stations-ID.
+Windbird: Daten von den Mitwirkenden des [OpenWindMap-Windnetzes](https://openwindmap.org/).
+Die Nutzungsbedingungen des jeweiligen Datenanbieters beachten.
 
 Einheit und IANA-Zeitzone werden im vereinfachten Editor nicht angezeigt.
 Vorhandene Werte bleiben beim Speichern erhalten; neue Eintraege verwenden
@@ -692,7 +707,7 @@ wird nicht angezeigt. Zum Entfernen die ID leeren; ist der Eintrag als
 Radar-Widget ausgewaehlt, gleichzeitig dort einen anderen Eintrag oder
 **Kein Radar-Widget** waehlen.
 
-### Was das Widget zeigt
+### Was das Breezedude-Widget zeigt
 
 ![Beispiel: eine Wetterstation auf einer eigenen Seite](images/bedienung-widget.png)
 
@@ -719,8 +734,9 @@ Widget beschreibt, wann die Station das Widget zuletzt aus dem Internet
 geladen hat. Ein frischer Abruf macht eine alte Messung nicht aktuell.
 
 Fuer Widgets braucht die Station eine Internetverbindung und eine aktuelle
-Uhrzeit. Neue Abrufe erfolgen hoechstens einmal pro Minute je verwendetem
-Eintrag; haeufigeres Umschalten bringt keine schnelleren Messwerte.
+Uhrzeit. Breezedude wird hoechstens einmal pro Minute je verwendetem Eintrag
+abgerufen, Holfuy und Windbird normalerweise alle fuenf Minuten; haeufigeres
+Umschalten bringt keine schnelleren Messwerte.
 Bei Fehlern bleibt ein vorhandenes Bild mit Hinweis stehen. Nach mehr als
 15 Minuten ohne erfolgreichen Abruf erscheint **VERALTET**. Mehr aktivierte
 Widgets bedeuten mehr Internet-Datenverbrauch.

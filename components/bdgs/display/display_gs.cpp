@@ -538,9 +538,11 @@ void displayBegin(bool resetSettings) {
   } else if (storage.isKey("config")) {
     const size_t size = storage.getBytesLength("config");
     bool loaded = false;
+    bool oldWidgets = true;
     if (size == sizeof(panelConfig)) {
       loaded = storage.getBytes("config", &panelConfig, sizeof(panelConfig)) == sizeof(panelConfig);
-      loaded = loaded && panelConfig.version == 9 &&
+      oldWidgets = panelConfig.version < 10;
+      loaded = loaded && (panelConfig.version == 9 || panelConfig.version == 10) &&
           uint8_t(panelConfig.background) <= uint8_t(flat::DisplayBackground::Alternating);
     } else if (size == sizeof(LegacyDisplayConfigV8)) {
       LegacyDisplayConfigV8 legacy;
@@ -632,6 +634,9 @@ void displayBegin(bool resetSettings) {
       Serial.println("E-Paper: incompatible NVS settings; using display defaults.");
       panelConfig = flat::DisplayConfig();
     }
+    if (loaded && oldWidgets)
+      for (auto& widget : panelConfig.widgets.slots) widget.provider = 0;
+    panelConfig.version = 10;
     for (flat::Favorite& favorite : panelConfig.favorites) {
       favorite.match[sizeof(favorite.match)-1] = '\0';
       favorite.label[sizeof(favorite.label)-1] = '\0';
@@ -722,6 +727,7 @@ void displayReadSettings(JsonDocument& response) {
     for (int i = 0; i < flat::MAX_WIDGETS; ++i) {
       const auto& widget = panelConfig.widgets.slots[i];
       response[String("widgetId")+(i+1)] = widget.station ? String(widget.station) : String("");
+      response[String("widgetProvider")+(i+1)] = widget.provider;
       response[String("widgetStyle")+(i+1)] = widget.style;
       response[String("widgetMinutes")+(i+1)] = widget.minutes;
       response[String("widgetUnit")+(i+1)] = widget.unit;
@@ -858,6 +864,15 @@ bool displaySaveSettings(JsonVariantConst request, String& error) {
   for (int i = 0; i < flat::MAX_WIDGETS; ++i) {
     const String number = String(i+1);
     auto& widget = next.widgets.slots[i];
+    if (!request["widgetProvider"+number].isUnbound() &&
+        (!request["widgetProvider"+number].is<int>() ||
+         request["widgetProvider"+number].as<int>() < 0 ||
+         request["widgetProvider"+number].as<int>() > 2)) {
+      error = "Widget: ungueltiger Anbieter.";
+      return false;
+    }
+    widget.provider = request["widgetProvider"+number].isUnbound()
+        ? 0 : request["widgetProvider"+number].as<int>();
     if (!request["widgetId"+number].is<const char*>() ||
         !request["widgetTimezone"+number].is<const char*>() ||
         !request["widgetStyle"+number].is<int>() || !request["widgetUnit"+number].is<int>() ||

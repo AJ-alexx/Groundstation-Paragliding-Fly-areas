@@ -2920,6 +2920,12 @@ int main() {
     assert(strstr(url, "/47800.svg?style=rose") && strstr(url, "tz=Etc/GMT%2B1"));
     config.minutes = 31;
     assert(!widgetUrl(config, url, sizeof(url)));
+    config.provider = 1;
+    assert(widgetUrl(config, url, sizeof(url)) && strstr(url, "api.holfuy.com/?s=47800&info"));
+    config.provider = 2;
+    assert(widgetUrl(config, url, sizeof(url)) && strstr(url, "api.pioupiou.fr/v1/live/47800"));
+    config.provider = 3;
+    assert(!widgetUrl(config, url, sizeof(url)));
   }
   {
     char normalized[49], error[112];

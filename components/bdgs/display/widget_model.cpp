@@ -8,7 +8,7 @@
 namespace flat {
 
 bool sameWidget(const WidgetConfig& a, const WidgetConfig& b) {
-  return a.station == b.station && a.minutes == b.minutes && a.style == b.style &&
+  return a.station == b.station && a.provider == b.provider && a.minutes == b.minutes && a.style == b.style &&
       a.unit == b.unit && !strcmp(a.timezone, b.timezone);
 }
 
@@ -35,6 +35,16 @@ bool widgetStationId(const char* text, uint32_t& station) {
 }
 
 bool widgetUrl(const WidgetConfig& config, char* output, size_t capacity) {
+  if (config.provider == 1 || config.provider == 2) {
+    if (!config.station || !capacity) return false;
+    const int length = config.provider == 1
+        ? snprintf(output, capacity, "https://api.holfuy.com/?s=%lu&info",
+                   static_cast<unsigned long>(config.station))
+        : snprintf(output, capacity, "https://api.pioupiou.fr/v1/live/%lu",
+                   static_cast<unsigned long>(config.station));
+    return length > 0 && static_cast<size_t>(length) < capacity;
+  }
+  if (config.provider != 0) return false;
   if (!config.station || config.style > 3 || config.unit > 2 ||
       config.minutes < 30 || config.minutes > 360 || config.minutes % 30 ||
       !validTimezone(config.timezone)) return false;

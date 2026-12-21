@@ -329,7 +329,7 @@ async function main() {
     [`displayFavorite${i}`]:`FANET:${String(110000+i)}`, [`displayLabel${i}`]:`Pilot ${i}`,
     [`displayOgn${i}`]:true,[`displayOgnId${i}`]:`FNT${String(110000+i)}`});
   for (let i=1;i<=12;++i) Object.assign(c, {
-    [`widgetId${i}`]:String(47000+i),[`widgetStyle${i}`]:i%4,[`widgetUnit${i}`]:i%3,
+    [`widgetId${i}`]:String(47000+i),[`widgetProvider${i}`]:i%3,[`widgetStyle${i}`]:i%4,[`widgetUnit${i}`]:i%3,
     [`widgetMinutes${i}`]:360,[`widgetTimezone${i}`]:'Europe/Berlin'});
   // Example club IDs only; no club is built into the firmware.
   Object.assign(c, {dhvClub1:'54321',dhvLabel1:'Mein Verein',dhvClub2:'-77',dhvLabel2:'',

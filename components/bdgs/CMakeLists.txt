@@ -48,6 +48,7 @@ idf_component_register(
         "display/forecast_model.cpp"
         "display/forecast_json.cpp"
         "display/widget_model.cpp"
+        "display/station_widget.cpp"
         "display/ntfy_model.cpp"
         "display/ogn.cpp"
         "display/ogn_model.cpp"

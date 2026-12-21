@@ -52,7 +52,7 @@ struct DisplayBackgroundState {
 };
 
 struct DisplayConfig {
-  uint32_t version = 9;
+  uint32_t version = 10;
   bool enabled = true;
   Favorite favorites[FAVORITES];
   char title[33] = {};

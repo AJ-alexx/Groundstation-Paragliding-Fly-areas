@@ -120,6 +120,7 @@ Unter anderem werden verwendet:
 - Sonnenuntergangsdaten
 - lokale Prognosen für ausgewählte Fluggelände
 - Startplatzhöhen und Startsektoren
+- Wetterstations-Widgets von Breezedude, Holfuy und Windbird
 
 Die eingebettete Fluggeländedatenbank wird aus der
 DHV-Geländedatenbank erzeugt und durch eigene Änderungen oder gelöschte

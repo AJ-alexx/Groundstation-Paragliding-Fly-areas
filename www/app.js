@@ -1668,7 +1668,7 @@ const DISPLAY_FIELDS = ['displayEnabled', 'displayBackground', 'forecastView', '
   [`displayFavorite${i + 1}`, `displayLabel${i + 1}`, `displayOgn${i + 1}`, `displayOgnId${i + 1}`]).flat(),
   'widgetRadar', 'widgetInterval', 'widgetGrid', 'widgetForecast',
   ...Array.from({ length: 12 }, (_, i) =>
-    ['widgetId', 'widgetStyle', 'widgetMinutes', 'widgetUnit', 'widgetTimezone']
+    ['widgetId', 'widgetProvider', 'widgetStyle', 'widgetMinutes', 'widgetUnit', 'widgetTimezone']
       .map(prefix => `${prefix}${i + 1}`)).flat()];
 // One switch per page group; off = neither its image nor its pages.
 const DISPLAY_GROUP_FIELDS = DISPLAY_FIELDS.filter(field => field.startsWith('displayGroup'));
@@ -1703,17 +1703,21 @@ $('displayWidgets').innerHTML = Array.from({ length: 12 }, (_, i) => `
     <strong id="widgetTitle${i + 1}">Widget ${i + 1}</strong>
     <small id="widgetSummary${i + 1}">Nicht eingerichtet</small></span></summary>
   <div class="settings-entry-content"><div class="form-grid">
-    <div class="field"><label for="widgetId${i + 1}">Breezedude-Stations-ID</label>
+    <div class="field"><label for="widgetProvider${i + 1}">Anbieter</label>
+      <select id="widgetProvider${i + 1}"><option value="0">Breezedude</option>
+      <option value="1">Holfuy</option><option value="2">Windbird</option></select></div>
+    <div class="field"><label for="widgetId${i + 1}">Stations-ID</label>
       <input id="widgetId${i + 1}" type="text" maxlength="11" placeholder="Leer = nicht verwendet" autocomplete="off"></div>
-    <div class="field"><label for="widgetStyle${i + 1}">Darstellung</label><select id="widgetStyle${i + 1}">
+    <div class="field" id="widgetStyleField${i + 1}"><label for="widgetStyle${i + 1}">Darstellung</label><select id="widgetStyle${i + 1}">
       <option value="0">Windverlauf</option><option value="1">Windverlauf mit Windrose</option>
       <option value="2">Aktueller Wind ohne Verlauf</option>
       <option value="3">Windrose ohne Verlauf</option></select></div>
-    <div class="field"><label for="widgetMinutes${i + 1}">Zeitraum (Minuten)</label>
+    <div class="field" id="widgetMinutesField${i + 1}"><label for="widgetMinutes${i + 1}">Zeitraum (Minuten)</label>
       <input id="widgetMinutes${i + 1}" type="number" min="30" max="360" step="30" value="120"></div>
   </div>
   <input id="widgetUnit${i + 1}" type="hidden" value="0">
   <input id="widgetTimezone${i + 1}" type="hidden" value="Europe/Berlin">
+  <p><a id="widgetSource${i + 1}" href="https://openwindmap.org/" target="_blank" rel="noopener" hidden></a></p>
   <button type="button" class="settings-close" data-close-settings>Eintrag schliessen</button>
   </div></details>`).join('');
 
@@ -1728,12 +1732,27 @@ function updateDisplaySummaries() {
       `${match}${readField(`displayOgn${i}`) ? ' · OGN aktiv' : ''}` : 'Nicht eingerichtet');
   }
   const styles = ['Windverlauf', 'Windverlauf mit Windrose', 'Aktueller Wind', 'Windrose'];
+  const providers = ['Breezedude', 'Holfuy', 'Windbird'];
   for (let i = 1; i <= 12; ++i) {
     const id = readField(`widgetId${i}`).trim();
+    const provider = readField(`widgetProvider${i}`);
+    const source = $(`widgetSource${i}`);
+    if (source) {
+      const station = id.replace(/^[wW]/, '');
+      source.hidden = provider === 0 || !/^[0-9]{1,10}$/.test(station) || Number(station) === 0;
+      source.href = provider === 1 ? `https://holfuy.com/en/data/${station}/` : 'https://openwindmap.org/';
+      source.textContent = provider === 1 ? 'Daten: Holfuy – Stationsseite' : 'Daten: OpenWindMap';
+    }
+    for (const prefix of ['widgetStyleField', 'widgetMinutesField']) {
+      const field = $(`${prefix}${i}`);
+      if (field) field.hidden = provider !== 0;
+    }
     if (id) ++widgets;
     setText(`widgetTitle${i}`, id ? `Station ${id}` : `Widget ${i}`);
     setText(`widgetSummary${i}`, id ?
-      `${styles[readField(`widgetStyle${i}`)]} · ${readField(`widgetMinutes${i}`)} Minuten` : 'Nicht eingerichtet');
+      `${providers[provider]} · ${provider === 0 ?
+        `${styles[readField(`widgetStyle${i}`)]} · ${readField(`widgetMinutes${i}`)} Minuten` :
+        '30 Minuten Verlauf · Abruf alle 5 Minuten'}` : 'Nicht eingerichtet');
     setText(`widgetRadarOption${i}`, `Widget ${i}${id ? ` · Station ${id}` : ' · nicht eingerichtet'}`);
   }
   setText('displayFavoriteCount', `${favorites} / 15 eingerichtet`);
@@ -1801,6 +1820,9 @@ function displayPayload(source) {
       throw new Error(`Widget ${i}: Stations-ID und IANA-Zeitzone pruefen.`);
     }
     const minutes = data[`widgetMinutes${i}`], style = data[`widgetStyle${i}`], unit = data[`widgetUnit${i}`];
+    if (![0, 1, 2].includes(data[`widgetProvider${i}`])) {
+      throw new Error(`Widget ${i}: Anbieter ungueltig.`);
+    }
     if (!Number.isInteger(minutes) || minutes < 30 || minutes > 360 || minutes % 30 ||
         ![0, 1, 2, 3].includes(style) || ![0, 1, 2].includes(unit)) {
       throw new Error(`Widget ${i}: Darstellung, Einheit oder Zeitfenster ungueltig.`);
@@ -1842,7 +1864,7 @@ $('saveDisplayBtn').addEventListener('click', () => {
 const NUMERIC_FIELDS = new Set(['lat', 'lon', 'elevation', 'aprsPort', 'flarmDutyProfile',
   'forecastView', 'widgetRadar', 'widgetInterval',
   'sitesRadius', 'sitesMinWind', 'sitesMaxWind', 'sitesMaxGust', ...Array.from({ length: 12 }, (_, i) =>
-    ['widgetStyle', 'widgetMinutes', 'widgetUnit'].map(prefix => `${prefix}${i + 1}`)).flat()]);
+    ['widgetProvider', 'widgetStyle', 'widgetMinutes', 'widgetUnit'].map(prefix => `${prefix}${i + 1}`)).flat()]);
 
 function readField(id) {
   const el = $(id);

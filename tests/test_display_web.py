@@ -48,6 +48,7 @@ for (let i = 1; i <= 15; i++) {
 let save;
 for (let i = 1; i <= 12; i++) {
   fields[`widgetId${i}`] = { value: '' };
+  fields[`widgetProvider${i}`] = { value: '0' };
   fields[`widgetStyle${i}`] = { value: '0' };
   fields[`widgetUnit${i}`] = { value: '0' };
   fields[`widgetMinutes${i}`] = { value: '120' };
@@ -85,6 +86,7 @@ for (let i = 1; i <= 15; ++i) {
 assert(!fields.displayWidgets.innerHTML.includes('<label for="widgetUnit'));
 assert(!fields.displayWidgets.innerHTML.includes('<label for="widgetTimezone'));
 assert(fields.displayWidgets.innerHTML.includes('id="widgetUnit1" type="hidden" value="0"'));
+assert(fields.displayWidgets.innerHTML.includes('id="widgetProvider1"'));
 assert(fields.displayWidgets.innerHTML.includes('name="display-widget"'));
 inputHandlers.favorites();
 assert.equal(summaries.favoriteTitle1, 'Pilot 1');
@@ -175,7 +177,11 @@ assert.equal(messages[3].widgetRadar, 12);
 assert.equal(messages[3].widgetStyle12, 3);
 inputHandlers.widgets();
 assert.equal(summaries.widgetTitle12, 'Station w47800');
-assert.equal(summaries.widgetSummary12, 'Windrose · 120 Minuten');
+assert.equal(summaries.widgetSummary12, 'Breezedude · Windrose · 120 Minuten');
+fields.widgetProvider12.value = '1';
+inputHandlers.widgets();
+assert.equal(summaries.widgetSummary12, 'Holfuy · 30 Minuten Verlauf · Abruf alle 5 Minuten');
+fields.widgetProvider12.value = '0';
 assert.equal(summaries.widgetRadarOption12, 'Widget 12 · Station w47800');
 assert.equal(summaries.displayWidgetCount, '1 / 12 eingerichtet');
 assert(Buffer.byteLength(JSON.stringify(messages[3])) < 8192);
