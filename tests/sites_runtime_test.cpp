@@ -954,6 +954,8 @@ void checkLaunchColumns() {
   only["sitesMaxWind"] = 40;
   only["sitesMaxGust"] = 60;
   assert(save(only, error, sizeof(error)));
+  assert(!sitesInitialLoadComplete(lat, lon, false));
+  assert(!sitesInitialLoadComplete(lat, lon, true));
   int requests = 0;
   while (sitesNextForecast(lat, lon, true, 1000, ask)) {
     assert(ask.kind == Kind::Weather && ++requests < 50);
@@ -961,9 +963,31 @@ void checkLaunchColumns() {
     const flat::Forecast forecast = weather(bare, timeline);
     sitesFinishForecast(ask, &forecast, flat::FORECAST_REFRESH_MS, &timeline);
   }
+  assert(sitesInitialLoadComplete(lat, lon, true));
   sitesRead(view, lat, lon, true, station);
   assert(row(bare) && row(bare)->cells[0].flyable() &&
          (row(bare)->cells[0].flags & marks) == flat::SITE_CELL_GROUND);
+
+  sitesBegin(true);
+  JsonDocument oneHeight;
+  oneHeight["sitesEnabled"] = true;
+  oneHeight["sitesRadius"] = 5;
+  oneHeight["sitesChecked"].to<JsonArray>().add(siteB.id);
+  oneHeight["sitesMinWind"] = 5;
+  oneHeight["sitesMaxWind"] = 40;
+  oneHeight["sitesMaxGust"] = 60;
+  assert(save(oneHeight, error, sizeof(error)));
+  const double siteLat = siteB.latE6 / 1e6, siteLon = siteB.lonE6 / 1e6;
+  assert(!sitesInitialLoadComplete(siteLat, siteLon, true));
+  assert(sitesNextForecast(siteLat, siteLon, true, 1000, ask) && ask.id == siteB.id);
+  sitesFinishForecast(ask, &forecastB, flat::FORECAST_REFRESH_MS, &timeline);
+  assert(!sitesInitialLoadComplete(siteLat, siteLon, true));
+  assert(sitesNextForecast(siteLat, siteLon, true, 1000, d2) && d2.kind == Kind::ColumnD2);
+  sitesFinishColumn(d2, &columnD2, flat::FORECAST_REFRESH_MS);
+  assert(!sitesInitialLoadComplete(siteLat, siteLon, true));
+  assert(sitesNextForecast(siteLat, siteLon, true, 1000, eu) && eu.kind == Kind::ColumnEU);
+  sitesFinishColumn(eu, &columnEU, flat::FORECAST_REFRESH_MS);
+  assert(sitesInitialLoadComplete(siteLat, siteLon, true));
 }
 
 void checkFullSelection() {

@@ -4,6 +4,7 @@
 #include "station_widget.h"
 
 #include <algorithm>
+#include <new>
 #include <string>
 #include <string.h>
 #include <time.h>
@@ -28,7 +29,6 @@ extern const uint8_t boldEnd[] asm("_binary_FlatWidgetSans_Bold_ttf_end");
 namespace {
 struct CachedWidget {
   flat::WidgetConfig key;
-  flat::StationHistory history;
   int64_t measurementTime = 0;
   uint8_t* pixels = nullptr;
   uint32_t receivedMs = 0, attemptedMs = 0, retryMs = 0;
@@ -37,7 +37,6 @@ struct CachedWidget {
   uint32_t holfuyGeneration = 0;
   char error[96] = {};
 };
-CachedWidget cache[flat::MAX_WIDGETS];
 SemaphoreHandle_t mutex = nullptr;
 const char* startupError = "Widgetdienst startet";
 constexpr size_t MAX_BODY = 262144;
@@ -48,15 +47,20 @@ struct HolfuyBatch {
   uint32_t attemptedMs = 0, generation = 0;
   bool attempted = false, valid = false;
 };
-HolfuyBatch holfuy;
 struct WindbirdEntry {
   uint32_t station = 0, attemptedMs = 0;
   bool attempted = false, valid = false;
   flat::StationMeasurement measurement;
 };
-WindbirdEntry windbirds[flat::MAX_WIDGETS];
+struct WidgetStorage {
+  CachedWidget cache[flat::MAX_WIDGETS];
+  WindbirdEntry windbirds[flat::MAX_WIDGETS];
+  HolfuyBatch holfuy;
+};
+WidgetStorage* storage = nullptr;
 
 WindbirdEntry& windbirdEntry(uint32_t station, uint32_t now) {
+  auto& windbirds = storage->windbirds;
   WindbirdEntry* oldest = &windbirds[0];
   for (auto& entry : windbirds) {
     if (entry.station == station) return entry;
@@ -140,9 +144,9 @@ bool download(const flat::WidgetConfig& config, std::string& svg, char* error, s
 }
 
 void runWidgets(void*) {
-  const bool fontsReady = flat::widgetFonts(regularStart, regularEnd-regularStart,
-                                           boldStart, boldEnd-boldStart);
-  if (!fontsReady) {
+  const bool fontsReady = storage && flat::widgetFonts(regularStart, regularEnd-regularStart,
+                                                     boldStart, boldEnd-boldStart);
+  if (storage && !fontsReady) {
     xSemaphoreTake(mutex, portMAX_DELAY);
     startupError = "Widget-Schrift konnte nicht geladen werden";
     xSemaphoreGive(mutex);
@@ -157,6 +161,8 @@ void runWidgets(void*) {
     dhvTick();
     dhvGeneralTick();
     if (!fontsReady) { vTaskDelay(pdMS_TO_TICKS(1000)); continue; }
+    auto& cache = storage->cache;
+    auto& holfuy = storage->holfuy;
     flat::WidgetSettings settings;
     bool enabled = false;
     if (!displayWidgetSettings(settings, enabled)) { vTaskDelay(pdMS_TO_TICKS(1000)); continue; }
@@ -178,7 +184,6 @@ void runWidgets(void*) {
         item.loading = false;
         if (!sameStation) {
           item.attempted = false;
-          item.history = flat::StationHistory();
           item.measurementTime = 0;
         }
         if (!wanted) item.refresh = false;
@@ -206,7 +211,6 @@ void runWidgets(void*) {
       uint8_t* pixels = static_cast<uint8_t*>(
           heap_caps_malloc(flat::WIDGET_WIDTH*flat::WIDGET_HEIGHT, MALLOC_CAP_SPIRAM));
       bool ok = false;
-      flat::StationHistory nextHistory;
       int64_t measurementTime = 0;
       if (!pixels) snprintf(error, sizeof(error), "Widget benoetigt freien PSRAM");
       else if (heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) < 2000000)
@@ -280,16 +284,14 @@ void runWidgets(void*) {
           }
           if (ok) {
             xSemaphoreTake(mutex, portMAX_DELAY);
-            nextHistory = item.history;
+            const int64_t previousMeasurement = item.measurementTime;
             xSemaphoreGive(mutex);
-            if (nextHistory.count && measurement.timestamp <
-                nextHistory.samples[nextHistory.count - 1].timestamp) {
+            if (previousMeasurement && measurement.timestamp < previousMeasurement) {
               snprintf(error, sizeof(error), "Wetterstation: Messzeit ging zurueck");
               ok = false;
             } else {
-              nextHistory.add(measurement);
               measurementTime = measurement.timestamp;
-              svg = flat::stationWidgetSvg(requested.provider, requested.station, nextHistory);
+              svg = flat::stationWidgetSvg(requested.provider, requested.station, measurement);
             }
           }
         }
@@ -308,7 +310,6 @@ void runWidgets(void*) {
         item.pixels = pixels;
         item.receivedMs = millis();
         if (requested.provider) {
-          item.history = nextHistory;
           item.measurementTime = measurementTime;
         }
         item.error[0] = '\0';
@@ -330,9 +331,9 @@ void runWidgets(void*) {
 }
 
 void widgetsRequestRefresh() {
-  if (!mutex) return;
+  if (!mutex || !storage) return;
   xSemaphoreTake(mutex, portMAX_DELAY);
-  for (CachedWidget& item : cache) {
+  for (CachedWidget& item : storage->cache) {
     if (!item.key.station) continue;
     // Due at once; the worker still loads one widget per pass.
     if (item.key.provider && item.attempted && millis() - item.attemptedMs < 60000)
@@ -345,16 +346,36 @@ void widgetsRequestRefresh() {
 }
 
 bool widgetsRefreshPending() {
-  if (!mutex || xSemaphoreTake(mutex, pdMS_TO_TICKS(50)) != pdTRUE) return false;
+  if (!mutex || !storage || xSemaphoreTake(mutex, pdMS_TO_TICKS(50)) != pdTRUE) return false;
   bool pending = false;
-  for (const CachedWidget& item : cache) pending = pending || (item.key.station && item.refresh);
+  for (const CachedWidget& item : storage->cache)
+    pending = pending || (item.key.station && item.refresh);
   xSemaphoreGive(mutex);
   return pending;
 }
 
 void widgetsBegin() {
   mutex = xSemaphoreCreateMutex();
-  if (!mutex || xTaskCreate(runWidgets, "widgets", 24576, nullptr, 1, nullptr) != pdPASS) {
+  if (!mutex) {
+    startupError = "Kein Speicher fuer Widgetdienst";
+    ESP_LOGE("widgets", "%s", startupError);
+    return;
+  }
+  void* memory = heap_caps_malloc(sizeof(WidgetStorage), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  if (memory) {
+    storage = new (memory) WidgetStorage();
+    ESP_LOGI("widgets", "Widget-Zwischenspeicher: %u Bytes im PSRAM (kein RAM-Fallback)",
+             unsigned(sizeof(WidgetStorage)));
+  } else {
+    startupError = "Kein PSRAM fuer Widget-Zwischenspeicher";
+    ESP_LOGE("widgets", "%s", startupError);
+  }
+  if (xTaskCreate(runWidgets, "widgets", 24576, nullptr, 1, nullptr) != pdPASS) {
+    if (storage) {
+      storage->~WidgetStorage();
+      heap_caps_free(storage);
+      storage = nullptr;
+    }
     startupError = "Kein Speicher fuer Widgetdienst";
     ESP_LOGE("widgets", "%s", startupError);
   }
@@ -371,20 +392,21 @@ bool widgetsLock(flat::Snapshot& snapshot) {
   for (int i = 0; i < flat::MAX_WIDGETS; ++i) {
     auto& image = snapshot.widgets[i];
     if (startupError) snprintf(image.error, sizeof(image.error), "%s", startupError);
-    else if (!flat::sameWidget(snapshot.config.widgets.slots[i], cache[i].key))
+    else if (!flat::sameWidget(snapshot.config.widgets.slots[i], storage->cache[i].key))
       image.loading = true;
     else {
-      image.pixels = cache[i].pixels;
-      image.ageMs = now-cache[i].receivedMs;
-      if (cache[i].key.provider && cache[i].measurementTime > 0) {
-        const int64_t age = int64_t(time(nullptr)) - cache[i].measurementTime;
+      const auto& item = storage->cache[i];
+      image.pixels = item.pixels;
+      image.ageMs = now-item.receivedMs;
+      if (item.key.provider && item.measurementTime > 0) {
+        const int64_t age = int64_t(time(nullptr)) - item.measurementTime;
         image.measurementAgeMs = age <= 0 ? 0 : age >= UINT32_MAX / 1000
             ? UINT32_MAX - 1 : uint32_t(age * 1000);
       }
-      image.loading = cache[i].loading;
+      image.loading = item.loading;
       if (!wifiConnected) snprintf(image.error, sizeof(image.error), "Keine Internetverbindung");
       else if (time(nullptr) <= 1700000000) snprintf(image.error, sizeof(image.error), "Warte auf NTP-Uhrzeit");
-      else snprintf(image.error, sizeof(image.error), "%s", cache[i].error);
+      else snprintf(image.error, sizeof(image.error), "%s", item.error);
     }
   }
   return true;

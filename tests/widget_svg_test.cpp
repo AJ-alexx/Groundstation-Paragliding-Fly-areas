@@ -57,10 +57,10 @@ int main(int argc, char** argv) {
     assert(flat::renderWidgetSvg(original, pixels.data(), 660, 336, error, sizeof(error)));
     if (i == 2) {
       int arrowInk = 0;
-      for (int y = 46; y < 104; ++y)
-        for (int x = 526; x < 586; ++x)
+      for (int y = 104; y < 214; ++y)
+        for (int x = 476; x < 586; ++x)
           arrowInk += pixels[y*660+x] < 100;
-      assert(arrowInk > 100);
+      assert(arrowInk > 500);
     }
     std::ofstream output(std::string(argv[i])+".pgm", std::ios::binary);
     output << "P5\n660 336\n255\n";

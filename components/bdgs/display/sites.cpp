@@ -574,6 +574,31 @@ int sitesRefreshPending() {
   return pending;
 }
 
+bool sitesInitialLoadComplete(double latitude, double longitude, bool stationValid) {
+  if (!state || xSemaphoreTake(mutex, pdMS_TO_TICKS(50)) != pdTRUE) return false;
+  if (!state->selection.enabled) { xSemaphoreGive(mutex); return true; }
+  if (!stationValid) { xSemaphoreGive(mutex); return false; }
+  flat::ActiveSite active[flat::SITES_MAX_ACTIVE];
+  const int count = flat::sitesActive(state->selection, latitude, longitude, active,
+                                      flat::SITES_MAX_ACTIVE);
+  bool ready = true;
+  for (int i = 0; i < count && ready; ++i) {
+    const auto site = flat::sitesEffectiveByIndex(active[i].index);
+    const flat::SiteForecast* found = nullptr;
+    for (const auto& entry : state->forecasts)
+      if (entry.id == site.id && entry.latE6 == site.latE6 && entry.lonE6 == site.lonE6 &&
+          entry.elevationM == site.elevationM) { found = &entry; break; }
+    if (!found || !found->forecast.available || !found->timeline.available) {
+      ready = false;
+    } else if (site.elevationM != flat::SITE_ELEVATION_UNKNOWN) {
+      for (const auto& column : found->columns)
+        if (!column.available) ready = false;
+    }
+  }
+  xSemaphoreGive(mutex);
+  return ready;
+}
+
 bool sitesReportBlocks(double latitude, double longitude, bool stationValid, int day,
                        std::vector<std::string>& blocks) {
   flat::Forecast stationForecast;

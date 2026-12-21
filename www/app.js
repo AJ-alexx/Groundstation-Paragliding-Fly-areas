@@ -1752,7 +1752,7 @@ function updateDisplaySummaries() {
     setText(`widgetSummary${i}`, id ?
       `${providers[provider]} · ${provider === 0 ?
         `${styles[readField(`widgetStyle${i}`)]} · ${readField(`widgetMinutes${i}`)} Minuten` :
-        '30 Minuten Verlauf · Abruf alle 5 Minuten'}` : 'Nicht eingerichtet');
+        'Aktueller Wind · Abruf alle 5 Minuten'}` : 'Nicht eingerichtet');
     setText(`widgetRadarOption${i}`, `Widget ${i}${id ? ` · Station ${id}` : ' · nicht eingerichtet'}`);
   }
   setText('displayFavoriteCount', `${favorites} / 15 eingerichtet`);

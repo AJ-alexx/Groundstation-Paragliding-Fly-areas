@@ -9,7 +9,7 @@ DISPLAY = ROOT / "components/bdgs/display"
 
 
 class StationWidgetTest(unittest.TestCase):
-    def test_measurements_history_and_rendering(self):
+    def test_measurements_and_rendering(self):
         headers = Path(os.environ.get(
             "ARDUINOJSON_INCLUDE_DIR", ROOT / "host-deps/ArduinoJson/src"))
         with tempfile.TemporaryDirectory() as directory:

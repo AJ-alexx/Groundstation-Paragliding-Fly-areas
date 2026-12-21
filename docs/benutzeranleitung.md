@@ -675,17 +675,14 @@ entfernt das Widget; die Auswahl des Radar-Widgets ist davon unabhaengig.
 | **Darstellung** | Bei Breezedude: Windverlauf, Windverlauf mit Windrose, aktueller Wind ohne Verlauf oder Windrose ohne Verlauf |
 | **Zeitraum (Minuten)** | Bei Breezedude: Rueckblick von 30 bis 360 Minuten in 30-Minuten-Schritten |
 
-Holfuy- und Windbird-Widgets zeigen Wind, Boee, einen Richtungspfeil und Messzeit sowie
-einen 30-Minuten-Verlauf mit Richtungspfeilen. Die Messdaten werden
+Holfuy- und Windbird-Widgets zeigen die aktuelle Messung mit Wind, Boee,
+Richtungspfeil und Messzeit, ohne Verlauf. Die Messdaten werden
 normalerweise alle fuenf Minuten abgerufen; bis zu fuenf Holfuy-Stationen
-werden dabei zusammen abgefragt. Alle Pfeile zeigen, **wohin** der Wind weht;
-bei fehlender Richtung bleibt der jeweilige Pfeil leer. Die Hoehenskala der
-Verlaufsbalken zeigt km/h; schwarze Balken stehen fuer Wind, graue fuer Boeen.
-Der Verlauf wird im Arbeitsspeicher gesammelt: Nach einem Neustart oder
-Stationswechsel fuellt er sich erst wieder, fehlende Messungen bleiben Luecken.
-Die Verlaufsskala endet bei der letzten Messung, nicht unbedingt bei der
-aktuellen Uhrzeit. Die Messzeit steht in UTC. Bei einer mehr als 15 Minuten alten Messung erscheint
-**VERALTET**, auch wenn der Internetabruf erfolgreich war. Die Werte sind
+werden dabei zusammen abgefragt. Der Pfeil zeigt, **wohin** der Wind weht;
+bei fehlender Richtung bleibt er leer. Die Messzeit verwendet die Ortszeit der
+Bodenstation, die aus deren Standort geschaetzt wird. Bei einer mehr als
+15 Minuten alten Messung erscheint **VERALTET**, auch wenn der Internetabruf
+erfolgreich war. Die Werte sind
 Messungen der ausgewaehlten Station und keine Flugfreigabe.
 
 Holfuy: Daten von [Holfuy](https://holfuy.com/), Stationsseite
@@ -698,7 +695,7 @@ Vorhandene Werte bleiben beim Speichern erhalten; neue Eintraege verwenden
 km/h und `Europe/Berlin`. **Eintrag schliessen** und **Widgets schliessen**
 klappen nur die Ansicht zu. Gespeichert wird weiterhin mit **Display speichern**.
 
-Verlauf und Windrose kannst du damit fuer jeden Eintrag unabhaengig ein- oder
+Bei Breezedude kannst du Verlauf und Windrose fuer jeden Eintrag unabhaengig ein- oder
 ausblenden. Ohne Verlauf bleiben die aktuellen Werte und gegebenenfalls die
 Windrose sichtbar. Durchschnitt, Boeenspitze und Windrose beziehen sich
 weiterhin auf den eingestellten Zeitraum.
@@ -988,7 +985,8 @@ von selbst.
   und zeigt die nächste Seite nach der Ansicht, die vor der Übersicht zu
   sehen war; der Dreifachklick schaltet auf die Automatik.
 - Ein **Doppelklick** auf dieser Seite heißt **Jetzt aktualisieren** (siehe
-  unten). Die Übersicht bleibt dabei stehen. Auf allen anderen Seiten
+  unten). Waehrenddessen erscheint das Ladebild; danach ist die Uebersicht
+  wieder sichtbar. Auf allen anderen Seiten
   blättert der Doppelklick wie bisher zurück.
 - Danach kommst du **nicht** durch Blaettern zu ihr zurueck, sondern nur
   durch einen weiteren Zehn-Sekunden-Druck.
@@ -1018,6 +1016,12 @@ Zeitpunkt neu geladen werden:
 
 Was dabei gilt:
 
+- Beim Neustart zeigt das Display ein Ladebild, bis die Stationsvorhersage,
+  die eingerichteten Widgets, DHV-XC-Listen und die Ortsprognosen der
+  beobachteten Gelaende samt verfuegbaren Hoehenwindmodellen geladen sind.
+  Auch beim manuellen Aktualisieren erscheint das Ladebild. Spaetestens nach
+  vier Minuten schaltet das Display weiter; fehlende Daten werden wie bisher
+  im Hintergrund nachgeladen. Funkempfang und Weiterleitung laufen waehrenddessen.
 - Der Doppelklick **fordert nur an**. Geladen wird wie sonst auch:
   nacheinander, über dieselben Abläufe, mit denselben Schutzregeln (WLAN,
   gültige Uhrzeit, genug freier Speicher, kein laufendes Update, Abstand

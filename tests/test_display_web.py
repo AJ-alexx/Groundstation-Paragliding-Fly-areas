@@ -180,7 +180,7 @@ assert.equal(summaries.widgetTitle12, 'Station w47800');
 assert.equal(summaries.widgetSummary12, 'Breezedude · Windrose · 120 Minuten');
 fields.widgetProvider12.value = '1';
 inputHandlers.widgets();
-assert.equal(summaries.widgetSummary12, 'Holfuy · 30 Minuten Verlauf · Abruf alle 5 Minuten');
+assert.equal(summaries.widgetSummary12, 'Holfuy · Aktueller Wind · Abruf alle 5 Minuten');
 fields.widgetProvider12.value = '0';
 assert.equal(summaries.widgetRadarOption12, 'Widget 12 · Station w47800');
 assert.equal(summaries.displayWidgetCount, '1 / 12 eingerichtet');

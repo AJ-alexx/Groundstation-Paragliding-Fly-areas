@@ -36,6 +36,7 @@
 #include "driver/gpio.h"
 #include "display_model.h"
 #include "display_render.h"
+#include "loading_screen.h"
 #include "types.h"
 
 extern "C" {
@@ -294,6 +295,9 @@ static void runPanel(void*) {
   flat::PageNavigation navigation;
   navigation.setClosedGroups(storedClosedGroups);
   flat::RefreshRequest refresh;
+  flat::LoadingScreen loading;
+  loading.start(millis(), true);
+  bool haveFrame = false;
   flat::SitesPageTimer sitesTimer;
   flat::DisplayPageKind imageOnPanel = flat::DisplayPageKind::Empty;
   int imageVariantOnPanel = 0;
@@ -316,8 +320,11 @@ static void runPanel(void*) {
   PanelCanvas panel(pixels);
   for (;;) {
     displayTick();
-    if (xQueueReceive(panelQueue, &frame, pdMS_TO_TICKS(1000)) != pdTRUE) continue;
+    if (xQueueReceive(panelQueue, &frame, pdMS_TO_TICKS(1000)) != pdTRUE) {
+      if (!haveFrame || !loading.timedOut(millis())) continue;
+    } else haveFrame = true;
     if (!frame.config.enabled) {
+      loading.cancel();
       mapsRequest(frame);
       if (initialized && !faulted) {
         esp_pm_lock_acquire(awake);
@@ -365,9 +372,11 @@ static void runPanel(void*) {
       if (!dhvRequestRefresh()) blocked |= flat::REFRESH_DHV;
       ognRequestReconnect();
       refresh.triggered(blocked);
+      loading.start(millis(), false);
       ESP_LOGI("epaper", "Refresh of the online data requested (blocked sources 0x%X)", blocked);
     }
-    frame.status.refresh = refresh.status(refreshPending());
+    const uint8_t pending = refreshPending();
+    frame.status.refresh = refresh.status(pending);
     if (navigation.closedGroups() != storedClosedGroups) {
       storedClosedGroups = navigation.closedGroups();
       Preferences storage;
@@ -378,6 +387,53 @@ static void runPanel(void*) {
     }
     sitesTimer.update(frame, millis());
     mapsRequest(frame);
+    if (loading.active()) {
+      bool complete = false;
+      if (!loading.needsDraw() && !loading.timedOut(millis())) {
+        const bool widgetLocked = widgetsLock(frame);
+        const bool dhvLocked = dhvLock(frame);
+        const bool widgetReady = widgetLocked && flat::loadingWidgetsReady(frame);
+        const bool dhvReady = dhvLocked && flat::loadingDhvReady(frame);
+        const bool running = flat::loadingRequestsRunning(frame);
+        if (dhvLocked) dhvUnlock();
+        if (widgetLocked) widgetsUnlock();
+        if (loading.initial()) {
+          complete = frame.stationValid && frame.status.wifiConnected &&
+              frame.now > 1700000000 && frame.forecast.available &&
+              widgetReady && dhvReady &&
+              sitesInitialLoadComplete(frame.lat, frame.lon, frame.stationValid);
+        } else {
+          complete = !pending && widgetLocked && dhvLocked && !running &&
+              !forecastSiteRequestInProgress();
+        }
+      }
+      if (loading.shouldShow(millis(), complete)) {
+        if (loading.needsDraw()) {
+          setPanelState(PanelState::Updating);
+          esp_pm_lock_acquire(awake);
+          if (!initialized) initialized = flat_epaper_init();
+          bool shown = initialized;
+          if (shown) {
+            unpackImage(pixels, PACKED_IMAGE(kStartLoadingImage));
+            shown = flat_epaper_present(pixels, true);
+          }
+          esp_pm_lock_release(awake);
+          faulted = !shown;
+          if (faulted) {
+            ESP_LOGE("epaper", "Display failed while showing loading screen");
+            setPanelState(PanelState::Error);
+          } else {
+            loading.drawn();
+            imageOnPanel = flat::DisplayPageKind::Empty;
+            background = flat::DisplayBackgroundState();
+            lastSignature = 0;
+            noticeShown = clockShown = false;
+            setPanelState(PanelState::Ready);
+          }
+        }
+        continue;
+      }
+    }
     const auto header = flat::receptionHeader(frame);
     const bool headerChanged = header.radarCount != lastHeader.radarCount ||
         strcmp(header.ognNames, lastHeader.ognNames);

@@ -8,19 +8,6 @@
 
 namespace flat {
 
-void StationHistory::add(const StationMeasurement& sample) {
-  if (count && sample.timestamp <= samples[count - 1].timestamp) return;
-  if (count && sample.timestamp / 300 == samples[count - 1].timestamp / 300) {
-    samples[count - 1] = sample;
-    return;
-  }
-  while (count && (sample.timestamp - samples[0].timestamp > 1800 || count == 7)) {
-    for (unsigned i = 1; i < count; ++i) samples[i - 1] = samples[i];
-    --count;
-  }
-  samples[count++] = sample;
-}
-
 static int64_t timestamp(const char* text) {
   if (!text) return 0;
   int year, month, day, hour, minute, second, consumed = 0;
@@ -149,14 +136,12 @@ static std::string escape(const char* value) {
   return result;
 }
 
-std::string stationWidgetSvg(unsigned provider, uint32_t station, const StationHistory& history) {
-  if (!history.count) return {};
-  const StationMeasurement& latest = history.samples[history.count - 1];
+std::string stationWidgetSvg(unsigned provider, uint32_t station, const StationMeasurement& latest) {
   char line[512];
   std::string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"330\" height=\"168\""
                     " viewBox=\"0 0 330 168\"><style>text{font-family:sans-serif;fill:#000}</style>"
                     "<rect x=\"0\" y=\"0\" width=\"330\" height=\"168\" fill=\"#fff\"/>";
-  snprintf(line, sizeof(line), "<text x=\"10\" y=\"17\" font-size=\"11\" font-weight=\"bold\">%s · ",
+  snprintf(line, sizeof(line), "<text x=\"10\" y=\"20\" font-size=\"12\" font-weight=\"bold\">%s · ",
            provider == 1 ? "HOLFUY" : "WINDBIRD");
   svg += line;
   if (*latest.name) svg += escape(latest.name);
@@ -166,81 +151,38 @@ std::string stationWidgetSvg(unsigned provider, uint32_t station, const StationH
   }
   svg += "</text>";
   const time_t stamp = static_cast<time_t>(latest.timestamp);
-  struct tm utc;
-  gmtime_r(&stamp, &utc);
+  struct tm local;
+  localtime_r(&stamp, &local);
   snprintf(line, sizeof(line),
-           "<text x=\"10\" y=\"48\" font-size=\"27\" font-weight=\"bold\">%.0f</text>"
-           "<text x=\"64\" y=\"48\" font-size=\"12\">km/h</text>"
-           "<text x=\"120\" y=\"35\" font-size=\"11\">Boe %.0f km/h</text>"
-           "<text x=\"120\" y=\"51\" font-size=\"11\">Messung %02d:%02d UTC</text>",
-           latest.speed, latest.gust, utc.tm_hour, utc.tm_min);
+           "<text x=\"10\" y=\"83\" font-size=\"44\" font-weight=\"bold\">%.0f</text>"
+           "<text x=\"100\" y=\"83\" font-size=\"15\">km/h</text>"
+           "<text x=\"10\" y=\"116\" font-size=\"19\">Boe %.0f km/h</text>"
+           "<text x=\"10\" y=\"143\" font-size=\"12\">Messung %02d:%02d</text>",
+           latest.speed, latest.gust, local.tm_hour, local.tm_min);
   svg += line;
   if (latest.hasDirection) {
     const float angle = latest.direction * 0.01745329252f;
     const float dx = -sinf(angle), dy = cosf(angle);
-    const float x = 278, y = 37;
+    const float x = 265, y = 79;
     snprintf(line, sizeof(line),
              "<polygon points=\"%.1f,%.1f %.1f,%.1f %.1f,%.1f %.1f,%.1f "
              "%.1f,%.1f %.1f,%.1f %.1f,%.1f\" fill=\"#000\"/>",
-             x + 14*dx, y + 14*dy,
-             x + 2*dx - 8*dy, y + 2*dy + 8*dx,
-             x + 2*dx - 3*dy, y + 2*dy + 3*dx,
-             x - 13*dx - 3*dy, y - 13*dy + 3*dx,
-             x - 13*dx + 3*dy, y - 13*dy - 3*dx,
-             x + 2*dx + 3*dy, y + 2*dy - 3*dx,
-             x + 2*dx + 8*dy, y + 2*dy - 8*dx);
+             x + 27*dx, y + 27*dy,
+             x + 4*dx - 15*dy, y + 4*dy + 15*dx,
+             x + 4*dx - 6*dy, y + 4*dy + 6*dx,
+             x - 25*dx - 6*dy, y - 25*dy + 6*dx,
+             x - 25*dx + 6*dy, y - 25*dy - 6*dx,
+             x + 4*dx + 6*dy, y + 4*dy - 6*dx,
+             x + 4*dx + 15*dy, y + 4*dy - 15*dx);
     svg += line;
   }
   if (provider == 1)
-    snprintf(line, sizeof(line), "<text x=\"115\" y=\"64\" font-size=\"7\">holfuy.com/en/data/%lu/</text>",
+    snprintf(line, sizeof(line), "<text x=\"10\" y=\"162\" font-size=\"8\">holfuy.com/en/data/%lu/</text>",
              static_cast<unsigned long>(station));
   else
-    snprintf(line, sizeof(line), "<text x=\"115\" y=\"64\" font-size=\"7\">openwindmap.org</text>");
+    snprintf(line, sizeof(line), "<text x=\"10\" y=\"162\" font-size=\"8\">openwindmap.org</text>");
   svg += line;
-  float highest = 20;
-  for (unsigned i = 0; i < history.count; ++i) {
-    if (history.samples[i].gust > highest) highest = history.samples[i].gust;
-    if (history.samples[i].speed > highest) highest = history.samples[i].speed;
-  }
-  highest = ceilf(highest / 10) * 10;
-  snprintf(line, sizeof(line),
-           "<text x=\"1\" y=\"72\" font-size=\"7\">%.0f</text>"
-           "<text x=\"1\" y=\"103\" font-size=\"7\">%.0f</text>"
-           "<text x=\"1\" y=\"132\" font-size=\"7\">0</text>"
-           "<line x1=\"22\" y1=\"70\" x2=\"320\" y2=\"70\" stroke=\"#bbb\" stroke-width=\"0.5\"/>"
-           "<line x1=\"22\" y1=\"101\" x2=\"320\" y2=\"101\" stroke=\"#bbb\" stroke-width=\"0.5\"/>"
-           "<line x1=\"22\" y1=\"132\" x2=\"320\" y2=\"132\" stroke=\"#000\" stroke-width=\"0.5\"/>",
-           highest, highest / 2);
-  svg += line;
-  for (unsigned i = 0; i < history.count; ++i) {
-    const StationMeasurement& point = history.samples[i];
-    const int64_t age = latest.timestamp - point.timestamp;
-    if (age > 1800) continue;
-    const int x = 302 - int(age * 270 / 1800);
-    const float maxHeight = 62;
-    const int gustHeight = int(point.gust / highest * maxHeight);
-    const int windHeight = int(point.speed / highest * maxHeight);
-    snprintf(line, sizeof(line),
-             "<rect x=\"%d\" y=\"%d\" width=\"14\" height=\"%d\" fill=\"#bbb\"/>"
-             "<rect x=\"%d\" y=\"%d\" width=\"14\" height=\"%d\" fill=\"#000\"/>",
-             x, 132 - gustHeight, gustHeight, x, 132 - windHeight, windHeight);
-    svg += line;
-    if (point.hasDirection) {
-      const float angle = point.direction * 0.01745329252f;
-      const float dx = -sinf(angle) * 6, dy = cosf(angle) * 6;
-      snprintf(line, sizeof(line),
-               "<line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#000\" stroke-width=\"1.5\"/>"
-               "<polygon points=\"%.1f,%.1f %.1f,%.1f %.1f,%.1f\" fill=\"#000\"/>",
-               x + 7 - dx, 145 - dy, x + 7 + dx, 145 + dy,
-               x + 7 + dx, 145 + dy,
-               x + 7 + dx * 0.25f - dy * 0.45f, 145 + dy * 0.25f + dx * 0.45f,
-               x + 7 + dx * 0.25f + dy * 0.45f, 145 + dy * 0.25f - dx * 0.45f);
-      svg += line;
-    }
-  }
-  svg += "<text x=\"10\" y=\"164\" font-size=\"8\">-30 min</text>"
-         "<text x=\"146\" y=\"164\" font-size=\"8\">-15 min</text>"
-         "<text x=\"281\" y=\"164\" font-size=\"8\">letzte</text></svg>";
+  svg += "</svg>";
   return svg;
 }
 

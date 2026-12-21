@@ -48,6 +48,7 @@ std::atomic<uint32_t> rateLimitAt{0};
 // "Jetzt aktualisieren": the station forecast is due now; `refreshOpen`
 // until an attempt for it has really been made.
 std::atomic<bool> stationRefresh{false}, refreshOpen{false};
+std::atomic<bool> siteRequestInProgress{false};
 
 void weatherThrottled() {
   rateLimited = true;
@@ -298,6 +299,7 @@ void runForecast(void*) {
       char error[112] = {};
       if (!deferForecastStart(error, sizeof(error))) {
         SiteForecastRequest request;
+        siteRequestInProgress = true;
         if (sitesNextForecast(lat, lon, true, now, request)) {
           sitePollInterval = 3000;
           flat::Forecast next;
@@ -331,6 +333,7 @@ void runForecast(void*) {
           else snprintf(siteNote, sizeof(siteNote), "%s", error);
           xSemaphoreGive(mutex);
         } else sitePollInterval = 30000;
+        siteRequestInProgress = false;
       } else sitePollInterval = 15000;
     }
     // A reconnect noticed within the spacing is acted on right after it.
@@ -386,6 +389,7 @@ bool forecastRequestRefresh() {
 }
 
 bool forecastRefreshPending() { return refreshOpen; }
+bool forecastSiteRequestInProgress() { return siteRequestInProgress; }
 
 void forecastSiteNote(char* output, size_t size) {
   output[0] = '\0';

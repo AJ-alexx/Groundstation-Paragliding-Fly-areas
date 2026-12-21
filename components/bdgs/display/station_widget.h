@@ -13,14 +13,8 @@ struct StationMeasurement {
   char name[64] = {};
 };
 
-struct StationHistory {
-  StationMeasurement samples[7];
-  unsigned count = 0;
-  void add(const StationMeasurement& sample);
-};
-
 bool parseStationMeasurement(unsigned provider, uint32_t station, const char* json,
                              int64_t now, StationMeasurement& out, char* error, size_t size);
-std::string stationWidgetSvg(unsigned provider, uint32_t station, const StationHistory& history);
+std::string stationWidgetSvg(unsigned provider, uint32_t station, const StationMeasurement& latest);
 
 }  // namespace flat
