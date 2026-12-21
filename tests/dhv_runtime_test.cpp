@@ -271,7 +271,7 @@ int main() {
   // Nothing stored: no club, no request, and the settings are still reported.
   reboot();
   assert(state && setting("dhvClub1").empty() && setting("dhvLabel2").empty());
-  assert(setting("dhvClub3") == "<missing>");  // only two clubs exist
+  assert(setting("dhvClub3").empty() && setting("dhvClub5").empty());
   assert(setting("dhvStatus1").empty());
   dhvTick();
   assert(requested.empty());

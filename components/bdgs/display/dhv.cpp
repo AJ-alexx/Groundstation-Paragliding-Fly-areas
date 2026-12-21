@@ -32,7 +32,11 @@ bool bd_net_call(void (*fn)(void*), void* arg, uint32_t startTimeoutMs);
 void bd_net_receive_tick();
 
 namespace {
-static_assert(sizeof(flat::DhvConfig) == 128, "Keep the stored DHV-XC settings layout.");
+static_assert(sizeof(flat::DhvConfig) == 312, "Keep the stored DHV-XC settings layout.");
+struct LegacyDhvConfig {
+  uint32_t version;
+  flat::DhvClubConfig clubs[2];
+};
 
 struct Slot {
   flat::DhvClub list;  // at most thirteen flights, part of the one PSRAM block below
@@ -52,9 +56,12 @@ struct DhvState {
 };
 DhvState* state = nullptr;
 SemaphoreHandle_t mutex = nullptr;
-constexpr const char* kDhvStatusKeys[flat::DHV_CLUBS] = {"dhvStatus1", "dhvStatus2"};
-constexpr const char* kDhvClubKeys[flat::DHV_CLUBS] = {"dhvClub1", "dhvClub2"};
-constexpr const char* kDhvLabelKeys[flat::DHV_CLUBS] = {"dhvLabel1", "dhvLabel2"};
+constexpr const char* kDhvStatusKeys[flat::DHV_CLUBS] =
+    {"dhvStatus1", "dhvStatus2", "dhvStatus3", "dhvStatus4", "dhvStatus5"};
+constexpr const char* kDhvClubKeys[flat::DHV_CLUBS] =
+    {"dhvClub1", "dhvClub2", "dhvClub3", "dhvClub4", "dhvClub5"};
+constexpr const char* kDhvLabelKeys[flat::DHV_CLUBS] =
+    {"dhvLabel1", "dhvLabel2", "dhvLabel3", "dhvLabel4", "dhvLabel5"};
 // The net task may be in an upload of received data when a request arrives;
 // it takes the request between two uploads. Waited for as long as the widget
 // and forecast downloads wait.
@@ -92,7 +99,7 @@ bool validLabel(const char* text, bool configured) {
 }
 
 bool validConfig(flat::DhvConfig& config) {
-  if (config.version != 1) return false;
+  if (config.version != 2) return false;
   for (auto& club : config.clubs) {
     club.id[sizeof(club.id)-1] = club.label[sizeof(club.label)-1] = '\0';
     char checked[flat::DHV_ID_CAPACITY];
@@ -381,10 +388,22 @@ void dhvBegin(bool resetSettings) {
     if (!storage.clear()) ESP_LOGE("dhv", "Cannot reset settings");
   } else if (storage.isKey("config")) {
     flat::DhvConfig saved;
-    if (storage.getBytesLength("config") == sizeof(saved) &&
+    const size_t size = storage.getBytesLength("config");
+    if (size == sizeof(saved) &&
         storage.getBytes("config", &saved, sizeof(saved)) == sizeof(saved) && validConfig(saved))
       created->config = saved;
-    else ESP_LOGE("dhv", "Invalid stored configuration; no club configured");
+    else if (size == sizeof(LegacyDhvConfig)) {
+      LegacyDhvConfig legacy;
+      if (storage.getBytes("config", &legacy, sizeof(legacy)) == sizeof(legacy) &&
+          legacy.version == 1) {
+        flat::DhvConfig migrated;
+        std::copy(legacy.clubs, legacy.clubs+2, migrated.clubs);
+        if (validConfig(migrated)) {
+          created->config = migrated;
+          ESP_LOGI("dhv", "Loaded two legacy DHV-XC clubs; three slots start empty");
+        } else ESP_LOGE("dhv", "Invalid stored legacy configuration; no club configured");
+      } else ESP_LOGE("dhv", "Invalid stored configuration; no club configured");
+    } else ESP_LOGE("dhv", "Invalid stored configuration; no club configured");
   }
   storage.end();
   state = created;
@@ -606,8 +625,9 @@ bool dhvSaveSettings(JsonVariantConst request, char* error, size_t errorSize) {
   for (int i = 0; i < flat::DHV_CLUBS; ++i) {
     const JsonVariantConst id = request[kDhvClubKeys[i]];
     const JsonVariantConst label = request[kDhvLabelKeys[i]];
+    if (i >= 2 && id.isNull() && label.isNull()) continue;
     if (!id.is<const char*>() || !label.is<const char*>())
-      return fail("DHV-XC: bitte beide Vereine uebertragen (leere Felder sind erlaubt).");
+      return fail("DHV-XC: bitte alle fuenf Vereine uebertragen (leere Felder sind erlaubt).");
     auto& club = next.clubs[i];
     if (!flat::dhvClubId(id.as<const char*>(), club.id, sizeof(club.id)))
       return fail("DHV-XC: Vereins-ID als ganze Zahl angeben (club-Attribut des DHV-Widgets).");

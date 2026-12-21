@@ -35,9 +35,9 @@ int main() {
   // ... and its parts are no commands either.
   for (const std::string& part : ntfyTextParts(help))
     assert(parseNotice(part).command == NoticeCommand::Invalid);
-  // The help says who sees the positions and that the watch is off after a restart.
+  // The help says who sees the positions and when the saved setting re-enables the watch.
   assert(help.find("Wer dieses ntfy-Thema lesen kann, sieht die Standorte") != std::string::npos);
-  assert(help.find("Auch ein Neustart oder das Speichern") != std::string::npos);
+  assert(help.find("Ein Neustart oder das Speichern") != std::string::npos);
   for (const char* invalid : {"0.dauer.Text", "-2.dauer.Text", "1.5.dauer.Text",
        "2.unbekannt.Text", "2.wechsel.", "18446744073709551616.dauer.Text",
        "184467440737095.dauer.Text", "2,.dauer.Text", "1,,5.dauer.Text",

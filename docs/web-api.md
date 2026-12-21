@@ -137,7 +137,8 @@ page additionally needs at least two flyable hours today.
 ### ntfy display messages
 
 `save_ntfy` is protected like `save_display`. Required fields:
-`ntfyEnabled` (boolean), `ntfyServer` (HTTPS URL, at most 192 bytes, no
+`ntfyEnabled` (boolean), `ntfyFavoritesEnabled` (boolean, defaults to true for
+older clients and stored configurations), `ntfyServer` (HTTPS URL, at most 192 bytes, no
 trailing slash), `ntfyTopic` (1-64 ASCII letters/digits/`_`/`-` when enabled),
 `ntfyToken` (0-160 printable ASCII bytes without spaces), and
 `ntfyClearToken` (boolean). Empty token preserves the stored secret unless
@@ -223,15 +224,15 @@ The original protocol and authentication remain unchanged. `config` additionally
 returns `displayEnabled`, `displayTitle`, `displayFanet`, `displayFlarm`, `displayAdsl`,
 `displayBackground` (`"white"`, `"black"` or `"alternating"`) and `forecastView` (integer 0-2),
 `displayParagliders`, `displayAircraft`, `displayPedestrians`, `displayOtherTargets`,
-`displayFavoritesOnly`, `displayRadarWeather`, `displayFavorite1` through `displayFavorite6` and
-`displayLabel1` through `displayLabel6`, `displayOgn1` through `displayOgn6`
-(boolean, default false) and `displayOgnId1` through `displayOgnId6` (exact
+`displayFavoritesOnly`, `displayRadarWeather`, `displayFavorite1` through `displayFavorite15` and
+`displayLabel1` through `displayLabel15`, `displayOgn1` through `displayOgn15`
+(boolean, default false) and `displayOgnId1` through `displayOgnId15` (exact
 uppercase callsign matching `(FNT|FLR|ICA|OGN)[0-9A-F]{6}`, or empty when disabled).
 `status` additionally returns `displayStatus`, `forecastStatus` and `ognStatus`;
 status updates never overwrite form inputs.
 
-`save_display` is a protected command and requires all 89 existing display/widget fields
-plus the twelve OGN fields for the current web client,
+`save_display` is a protected command and requires all display, widget and 15 favorite
+fields for the current web client,
 with the same `auth` session token as other writes. Favorites allow 48 UTF-8 bytes,
 labels and title 32 bytes. All switches must be JSON booleans. A successful response has `type: "display_config"` and contains
 the persisted display settings; failures have `error` and do not change NVS.
@@ -266,7 +267,8 @@ source labels are combined. No location/name heuristics are used for identity.
 
 ### Internet weather widgets
 
-Display NVS version 8 preserves version 1/2 favorites and filters, version 3
+Display NVS version 9 adds nine favorite/OGN slots while preserving version 8.
+Version 8 preserved version 1/2 favorites and filters, version 3
 widget settings, and version 4/5 background/page preferences. OGN starts
 disabled on migration. Versions 1-3 default to white background and three
 weather symbols per day. This describes NVS migration, not web backup import.
@@ -370,7 +372,7 @@ Kein atomarer Gesamtimport und kein Erfolg ohne bestaetigte Ruecklesung.
 
 ## DHV-XC-Vereine
 
-`config` enthaelt zusaetzlich `dhvClub1..2` (Vereins-ID als Text, leer = kein
+`config` enthaelt zusaetzlich `dhvClub1..5` (Vereins-ID als Text, leer = kein
 Verein), `dhvLabel1..2` (eigener Anzeigename) und `dhvStatus1..2`. Kann der
 DHV-XC-Dienst der Station nicht starten (kein PSRAM/NVS), fehlen `dhvClub*`
 und `dhvLabel*`; der Export bricht dann ab, statt „keine Vereine“ zu sichern.

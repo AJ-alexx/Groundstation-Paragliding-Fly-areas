@@ -3145,15 +3145,14 @@ int main() {
   assert(favoriteRank(s.config, s.targets[19]) == 0);
   assert(favoriteRank(s.config, s.targets[0]) == FAVORITES);
   std::set<int> seen;
-  for (int page = 0; page < 4; ++page) {
+  for (int page = 0; page < 2; ++page) {
     Layout l = makeLayout(s, page);
-    assert(l.pinnedCount == 6 && l.pages == 4 && l.page == page);
+    assert(l.pinnedCount == 0 && l.pages == 2 && l.page == page);
     assert(l.visibleCount <= 10);
-    for (int i = 0; i < 6; ++i) assert(l.visible[i] == 19-i);
     for (int i = 0; i < l.visibleCount; ++i) seen.insert(l.visible[i]);
   }
   assert(seen.size() == 20);
-  assert(makeLayout(s, 4).page == 0);
+  assert(makeLayout(s, 2).page == 0);
 
   strcpy(s.config.favorites[0].match, "FLARM:000014");
   assert(favoriteRank(s.config, s.targets[19]) == 0);

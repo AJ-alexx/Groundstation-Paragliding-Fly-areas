@@ -325,7 +325,7 @@ int main(int argc, char** argv) {
   // Settings and both flight lists are one PSRAM block; nothing else is kept.
   const size_t idle = psramLive;
   assert(state && psramAllocations.size() == 1 && idle == sizeof(DhvState));
-  printf("PSRAM kept (this host): %zu bytes for settings and two lists of at most %d flights\n",
+  printf("PSRAM kept (this host): %zu bytes for settings and five lists of at most %d flights\n",
          idle, flat::DHV_FETCH_LIMIT);
 
   // Two clubs, each asked for with its own ID and shown with its own flights.

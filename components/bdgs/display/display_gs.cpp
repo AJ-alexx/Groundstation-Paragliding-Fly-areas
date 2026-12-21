@@ -50,12 +50,12 @@ static_assert(std::is_trivially_copyable<flat::Snapshot>::value,
 struct LegacyDisplayConfig {
   uint32_t version;
   bool enabled;
-  flat::Favorite favorites[flat::FAVORITES];
+  flat::Favorite favorites[6];
 };
 struct LegacyDisplayConfigV2 {
   uint32_t version;
   bool enabled;
-  flat::Favorite favorites[flat::FAVORITES];
+  flat::Favorite favorites[6];
   char title[33];
   uint8_t protocols, targetTypes;
   bool favoritesOnly, radarWeather;
@@ -63,7 +63,7 @@ struct LegacyDisplayConfigV2 {
 struct LegacyDisplayConfigV3 {
   uint32_t version;
   bool enabled;
-  flat::Favorite favorites[flat::FAVORITES];
+  flat::Favorite favorites[6];
   char title[33];
   uint8_t protocols, targetTypes;
   bool favoritesOnly, radarWeather;
@@ -77,12 +77,23 @@ struct LegacyDisplayConfigV3 {
 struct LegacyDisplayConfigV5 {
   uint32_t version;
   bool enabled;
-  flat::Favorite favorites[flat::FAVORITES];
+  flat::Favorite favorites[6];
   char title[33];
   uint8_t protocols, targetTypes;
   bool favoritesOnly, radarWeather;
   flat::WidgetSettings widgets;
   flat::DisplayBackground background;
+};
+struct LegacyDisplayConfigV8 {
+  uint32_t version;
+  bool enabled;
+  flat::Favorite favorites[6];
+  char title[33];
+  uint8_t protocols, targetTypes;
+  bool favoritesOnly, radarWeather;
+  flat::WidgetSettings widgets;
+  flat::DisplayBackground background;
+  flat::OgnFavorite ogn[6];
 };
 
 class PanelCanvas : public Adafruit_GFX {
@@ -529,12 +540,28 @@ void displayBegin(bool resetSettings) {
     bool loaded = false;
     if (size == sizeof(panelConfig)) {
       loaded = storage.getBytes("config", &panelConfig, sizeof(panelConfig)) == sizeof(panelConfig);
-      loaded = loaded && (panelConfig.version == 6 || panelConfig.version == 7 || panelConfig.version == 8) &&
+      loaded = loaded && panelConfig.version == 9 &&
           uint8_t(panelConfig.background) <= uint8_t(flat::DisplayBackground::Alternating);
-      if (loaded && panelConfig.version < 8) {
-        if (panelConfig.version == 6) panelConfig.widgets.clock = false;
-        panelConfig.widgets.hiddenPages = panelConfig.widgets.forecast ? 0 : flat::HIDE_CLOUDS;
-        panelConfig.version = 8;
+    } else if (size == sizeof(LegacyDisplayConfigV8)) {
+      LegacyDisplayConfigV8 legacy;
+      if (storage.getBytes("config", &legacy, sizeof(legacy)) == sizeof(legacy) &&
+          (legacy.version == 6 || legacy.version == 7 || legacy.version == 8) &&
+          uint8_t(legacy.background) <= uint8_t(flat::DisplayBackground::Alternating)) {
+        panelConfig.enabled = legacy.enabled;
+        std::copy(legacy.favorites, legacy.favorites+6, panelConfig.favorites);
+        memcpy(panelConfig.title, legacy.title, sizeof(legacy.title));
+        panelConfig.protocols = legacy.protocols;
+        panelConfig.targetTypes = legacy.targetTypes;
+        panelConfig.favoritesOnly = legacy.favoritesOnly;
+        panelConfig.radarWeather = legacy.radarWeather;
+        panelConfig.widgets = legacy.widgets;
+        panelConfig.background = legacy.background;
+        std::copy(legacy.ogn, legacy.ogn+6, panelConfig.ogn);
+        if (legacy.version == 6) panelConfig.widgets.clock = false;
+        if (legacy.version < 8)
+          panelConfig.widgets.hiddenPages = panelConfig.widgets.forecast ? 0 : flat::HIDE_CLOUDS;
+        ESP_LOGI("epaper", "Loaded display v6-v8; additional favorites start empty");
+        loaded = true;
       }
     } else if (size == sizeof(LegacyDisplayConfigV5)) {
       LegacyDisplayConfigV5 legacy;
@@ -543,7 +570,7 @@ void displayBegin(bool resetSettings) {
           uint8_t(legacy.background) <= uint8_t(legacy.version == 4 ?
               flat::DisplayBackground::Black : flat::DisplayBackground::Alternating)) {
         panelConfig.enabled = legacy.enabled;
-        std::copy(legacy.favorites, legacy.favorites+flat::FAVORITES, panelConfig.favorites);
+        std::copy(legacy.favorites, legacy.favorites+6, panelConfig.favorites);
         memcpy(panelConfig.title, legacy.title, sizeof(legacy.title));
         panelConfig.protocols = legacy.protocols;
         panelConfig.targetTypes = legacy.targetTypes;
@@ -561,7 +588,7 @@ void displayBegin(bool resetSettings) {
       if (storage.getBytes("config", &legacy, sizeof(legacy)) == sizeof(legacy) &&
           legacy.version == 3) {
         panelConfig.enabled = legacy.enabled;
-        std::copy(legacy.favorites, legacy.favorites+flat::FAVORITES, panelConfig.favorites);
+        std::copy(legacy.favorites, legacy.favorites+6, panelConfig.favorites);
         memcpy(panelConfig.title, legacy.title, sizeof(legacy.title));
         panelConfig.protocols = legacy.protocols;
         panelConfig.targetTypes = legacy.targetTypes;
@@ -582,7 +609,7 @@ void displayBegin(bool resetSettings) {
       if (storage.getBytes("config", &legacy, sizeof(legacy)) == sizeof(legacy) &&
           legacy.version == 2) {
         panelConfig.enabled = legacy.enabled;
-        std::copy(legacy.favorites, legacy.favorites+flat::FAVORITES, panelConfig.favorites);
+        std::copy(legacy.favorites, legacy.favorites+6, panelConfig.favorites);
         memcpy(panelConfig.title, legacy.title, sizeof(legacy.title));
         panelConfig.protocols = legacy.protocols;
         panelConfig.targetTypes = legacy.targetTypes;
@@ -596,7 +623,7 @@ void displayBegin(bool resetSettings) {
       if (storage.getBytes("config", &legacy, sizeof(legacy)) == sizeof(legacy) &&
           legacy.version == 1) {
         panelConfig.enabled = legacy.enabled;
-        std::copy(legacy.favorites, legacy.favorites+flat::FAVORITES, panelConfig.favorites);
+        std::copy(legacy.favorites, legacy.favorites+6, panelConfig.favorites);
         ESP_LOGI("epaper", "Loaded legacy display favorites; empty title uses station name");
         loaded = true;
       }
@@ -874,7 +901,7 @@ bool displaySaveSettings(JsonVariantConst request, String& error) {
     const String key = String("displayFavorite") + (i+1);
     const String labelKey = String("displayLabel") + (i+1);
     if (!request[key].is<const char*>() || !request[labelKey].is<const char*>()) {
-      error = "Bitte alle sechs Favoritenfelder uebertragen (leere Felder sind erlaubt).";
+      error = "Bitte alle 15 Favoritenfelder uebertragen (leere Felder sind erlaubt).";
       return false;
     }
     String match = request[key].as<String>(), label = request[labelKey].as<String>();
@@ -1060,6 +1087,7 @@ void displayTick() {
     const weatherData& weather = weatherStore[i];
     if (weather.received && now-weather.receivedMs < flat::WEATHER_TTL_MS)
       ++status.weatherStations;
+    if (status.nightActive) continue;
     const trackingData& t = trackingStore[i];
     if (flat::targetFresh(t.received, t.receivedMs, now) &&
         flat::validPosition(t.lat, t.lon)) {
@@ -1082,7 +1110,7 @@ void displayTick() {
   }
   store_unlock();
   flat::collectReceptionTargets(snapshot);
-  ognRead(snapshot.ogn, nullptr, 0, snapshot.config.ogn);
+  if (!status.nightActive) ognRead(snapshot.ogn, nullptr, 0, snapshot.config.ogn);
   flat::collectOgnFavorites(snapshot);
   {
     // Same favourites the OGN pages show: enabled, fresh (max. 3 minutes),

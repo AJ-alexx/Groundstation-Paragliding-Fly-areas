@@ -54,7 +54,7 @@ void ognRead(flat::OgnPosition* positions, char* text, size_t capacity,
 static std::atomic<bool> reconnectNow{false};
 void ognRequestReconnect() { reconnectNow = true; }
 
-bool ognTick(bool networkReady) {
+bool ognTick(bool networkReady, bool nightActive) {
   static WiFiClient client;
   static flat::OgnFavorite active[flat::OGN_FAVORITES];
   static uint32_t activeRevision = 0, lastAttempt = 0, lastRx = 0, lastTx = 0;
@@ -75,6 +75,16 @@ bool ognTick(bool networkReady) {
   }
   bool enabled = false;
   for (const auto& favorite : active) enabled = enabled || favorite.enabled;
+  if (nightActive) {
+    client.stop();
+    pending = used = 0;
+    dropping = loggedIn = false;
+    portENTER_CRITICAL(&mux);
+    for (auto& position : cached) position = flat::OgnPosition();
+    portEXIT_CRITICAL(&mux);
+    status(enabled ? "OGN aus: Night power saving" : "OGN aus");
+    return false;
+  }
   if (!enabled || !networkReady) {
     client.stop();
     pending = used = 0;

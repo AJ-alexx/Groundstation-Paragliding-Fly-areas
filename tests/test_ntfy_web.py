@@ -14,7 +14,9 @@ class NtfyWebTest(unittest.TestCase):
 const assert = require('node:assert/strict');
 let save;
 const fields = {
-  ntfyEnabled: {checked:true,type:'checkbox'}, ntfyServer: {value:'https://ntfy.sh/'},
+  ntfyEnabled: {checked:true,type:'checkbox'},
+  ntfyFavoritesEnabled: {checked:true,type:'checkbox'},
+  ntfyServer: {value:'https://ntfy.sh/'},
   ntfyTopic: {value:'meine-station'}, ntfyToken: {value:''},
   ntfyClearToken: {checked:false,type:'checkbox'},
   saveNtfyBtn:{addEventListener: (_,fn)=>save=fn},
@@ -36,6 +38,7 @@ SOURCE
 save();
 assert.equal(messages[0].cmd,'save_ntfy');
 assert.equal(messages[0].auth,'session-token');
+assert.equal(messages[0].ntfyFavoritesEnabled,true);
 assert.equal(messages[0].ntfyServer,'https://ntfy.sh');
 assert.equal(messages[0].ntfyToken,'');
 assert.equal(messages[0].ntfyClearToken,false);
@@ -53,8 +56,9 @@ assert.equal(errors.length,2);
 const restored=ntfyPayload({ntfyEnabled:false,ntfyServer:'https://ntfy.sh',
   ntfyTopic:'',ntfyToken:''});
 assert.equal(restored.ntfyClearToken,true);
+assert.equal(restored.ntfyFavoritesEnabled,true);
 fields.ntfyTopic.value='meine-station';
-state.config={ntfyEnabled:true,ntfyServer:'https://ntfy.sh',ntfyTopic:'meine-station'};
+state.config={ntfyEnabled:true,ntfyFavoritesEnabled:true,ntfyServer:'https://ntfy.sh',ntfyTopic:'meine-station'};
 save();
 fields.ntfyTopic.value='noch-nicht-gespeichert';
 onNtfyConfig({ntfyEnabled:true,ntfyServer:'https://ntfy.sh',ntfyTopic:'meine-station',

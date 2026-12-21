@@ -202,7 +202,7 @@ int main(int, char** argv) {
 const assert = require('node:assert/strict');
 let save;
 const fields = { dhvClubs: {}, saveDhvBtn: { addEventListener: (_, fn) => { save = fn; } } };
-for (let i = 1; i <= 2; ++i) {
+for (let i = 1; i <= 5; ++i) {
   for (const name of ['dhvClub', 'dhvLabel']) fields[name+i] = { value: '' };
   fields['dhvStatus'+i] = { textContent: '' };
 }
@@ -218,7 +218,8 @@ const state = { config: null }, auth = { token: 'session-token' }, WebSocket = {
 const ws = { readyState: 1, send: text => messages.push(JSON.parse(text)) };
 SOURCE
 assert(fields.dhvClubs.innerHTML.includes('Mein Verein 2'));
-assert(!fields.dhvClubs.innerHTML.includes('Mein Verein 3'));
+assert(fields.dhvClubs.innerHTML.includes('Mein Verein 5'));
+assert(!fields.dhvClubs.innerHTML.includes('Mein Verein 6'));
 fields.dhvClub1.value = ' 54321 ';
 fields.dhvLabel1.value = ' Mein Verein ';
 save();
@@ -227,7 +228,8 @@ assert.equal(messages.length, 0);
 locked = false;
 save();
 assert.deepEqual(messages[0], { cmd: 'save_dhv', dhvClub1: '54321', dhvLabel1: 'Mein Verein',
-  dhvClub2: '', dhvLabel2: '', auth: 'session-token' });
+  dhvClub2: '', dhvLabel2: '', dhvClub3: '', dhvLabel3: '', dhvClub4: '', dhvLabel4: '',
+  dhvClub5: '', dhvLabel5: '', auth: 'session-token' });
 assert.equal(toasts.length, 0);  // nothing is called saved before the station says so
 // The user keeps typing while the save is on its way.
 fields.dhvLabel1.value = 'Noch nicht gespeichert';

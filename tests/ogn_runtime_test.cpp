@@ -62,6 +62,9 @@ int main() {
   receive(packet);
   ognRead(positions);
   assert(positions[0].available);
+  assert(!ognTick(true, true));
+  ognRead(positions, status, sizeof(status));
+  assert(!positions[0].available && strstr(status, "Night power saving"));
   strcpy(config[0].callsign, "FNTABC123");
   ognConfigure(config, true);
   ognRead(positions);

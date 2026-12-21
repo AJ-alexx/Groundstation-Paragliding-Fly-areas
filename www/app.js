@@ -1593,7 +1593,7 @@ const SETTINGS_FIELDS = ['deviceName', 'lat', 'lon', 'elevation', 'sendAPRS', 'a
 // Saved with save_settings too, but immediately, from the System tab.
 const UPDATE_FIELDS = ['autoUpdate', 'updateBranch'];
 const WIFI_FIELDS = ['sta_ssid', 'sta_password', 'ap_ssid', 'ap_password', 'keepAP', 'apAutoOff'];
-const NTFY_FIELDS = ['ntfyEnabled', 'ntfyServer', 'ntfyTopic'];
+const NTFY_FIELDS = ['ntfyEnabled', 'ntfyFavoritesEnabled', 'ntfyServer', 'ntfyTopic'];
 let ntfyPending = null;
 
 function ntfyFieldValue(field) {
@@ -1610,13 +1610,18 @@ function ntfyDirty() {
 
 function ntfyPayload(source) {
   const data = { cmd: 'save_ntfy' };
-  NTFY_FIELDS.forEach(f => { data[f] = source ? source[f] : readField(f); });
+  NTFY_FIELDS.forEach(f => {
+    data[f] = source && source[f] === undefined ?
+      (f === 'ntfyFavoritesEnabled' ? true : '') :
+      source ? source[f] : readField(f);
+  });
   data.ntfyServer = String(data.ntfyServer || '').trim().replace(/\/+$/, '');
   data.ntfyTopic = String(data.ntfyTopic || '').trim();
   data.ntfyToken = source ? (source.ntfyToken || '') : $('ntfyToken').value;
   data.ntfyClearToken = source ? source.ntfyToken === '' : $('ntfyClearToken').checked;
   const rest = data.ntfyServer.slice(8);
-  if (typeof data.ntfyEnabled !== 'boolean' || data.ntfyServer.length > 192 ||
+  if (typeof data.ntfyEnabled !== 'boolean' ||
+      typeof data.ntfyFavoritesEnabled !== 'boolean' || data.ntfyServer.length > 192 ||
       !/^https:\/\/[A-Za-z0-9][A-Za-z0-9._:/-]*$/.test(data.ntfyServer) ||
       rest.includes('..') || rest.includes('//') ||
       (data.ntfyTopic && !/^[A-Za-z0-9_-]{1,64}$/.test(data.ntfyTopic)) ||
@@ -1659,7 +1664,7 @@ $('saveNtfyBtn').addEventListener('click', () => {
 
 const DISPLAY_FIELDS = ['displayEnabled', 'displayBackground', 'forecastView', 'displayClock', 'displayClouds', 'displayGroupReception', 'displayGroupStations', 'displayGroupWeather', 'displayGroupSites', 'displayGroupCompass', 'displayGroupDhv', 'displayTitle', 'displayFanet', 'displayFlarm', 'displayAdsl',
   'displayParagliders', 'displayAircraft', 'displayPedestrians', 'displayOtherTargets',
-  'displayFavoritesOnly', 'displayRadarWeather', ...Array.from({ length: 6 }, (_, i) =>
+  'displayFavoritesOnly', 'displayRadarWeather', ...Array.from({ length: 15 }, (_, i) =>
   [`displayFavorite${i + 1}`, `displayLabel${i + 1}`, `displayOgn${i + 1}`, `displayOgnId${i + 1}`]).flat(),
   'widgetRadar', 'widgetInterval', 'widgetGrid', 'widgetForecast',
   ...Array.from({ length: 12 }, (_, i) =>
@@ -1671,7 +1676,7 @@ const DISPLAY_GROUP_FIELDS = DISPLAY_FIELDS.filter(field => field.startsWith('di
 // Backups may still carry them; they are dropped without effect.
 const DISPLAY_LEGACY_FIELDS = ['displaySitesRose', 'displaySitesIntro', 'displayDhvIntro', 'showAdvertising'];
 let displayPending = null;
-$('displayFavorites').innerHTML = Array.from({ length: 6 }, (_, i) => `
+$('displayFavorites').innerHTML = Array.from({ length: 15 }, (_, i) => `
   <details class="settings-entry" name="display-favorite">
   <summary><span class="settings-number">${i + 1}</span><span class="settings-entry-title">
     <strong id="favoriteTitle${i + 1}">Favorit ${i + 1}</strong>
@@ -1714,7 +1719,7 @@ $('displayWidgets').innerHTML = Array.from({ length: 12 }, (_, i) => `
 
 function updateDisplaySummaries() {
   let favorites = 0, widgets = 0;
-  for (let i = 1; i <= 6; ++i) {
+  for (let i = 1; i <= 15; ++i) {
     const match = readField(`displayFavorite${i}`).trim();
     const label = readField(`displayLabel${i}`).trim();
     if (match) ++favorites;
@@ -1731,7 +1736,7 @@ function updateDisplaySummaries() {
       `${styles[readField(`widgetStyle${i}`)]} · ${readField(`widgetMinutes${i}`)} Minuten` : 'Nicht eingerichtet');
     setText(`widgetRadarOption${i}`, `Widget ${i}${id ? ` · Station ${id}` : ' · nicht eingerichtet'}`);
   }
-  setText('displayFavoriteCount', `${favorites} / 6 eingerichtet`);
+  setText('displayFavoriteCount', `${favorites} / 15 eingerichtet`);
   setText('displayWidgetCount', `${widgets} / 12 eingerichtet`);
 }
 
@@ -1769,7 +1774,7 @@ function displayPayload(source) {
   if (encoder.encode(data.displayTitle || '').length > 32) {
     throw new Error('Displaytitel: maximal 32 UTF-8-Bytes.');
   }
-  for (let i = 1; i <= 6; ++i) {
+  for (let i = 1; i <= 15; ++i) {
     if (encoder.encode(data[`displayFavorite${i}`] || '').length > 48 ||
         encoder.encode(data[`displayLabel${i}`] || '').length > 32) {
       throw new Error('Favoriten: maximal 48 Bytes fuer Adresse/Name und 32 Bytes fuer Anzeigename.');
@@ -2507,7 +2512,7 @@ $('sitesEditorDetails').addEventListener('toggle', () => {
 });
 
 // ---------------------------------------------------------------- DHV-XC --
-const DHV_CLUBS = 2;
+const DHV_CLUBS = 5;
 const DHV_FIELDS = Array.from({ length: DHV_CLUBS }, (_, i) => [`dhvClub${i + 1}`, `dhvLabel${i + 1}`]).flat();
 let dhvPending = null;
 $('dhvClubs').innerHTML = Array.from({ length: DHV_CLUBS }, (_, i) => `
@@ -3919,7 +3924,7 @@ function backupPlan(data, current) {
       const key = `widgetId${i}`;
       if (display[key]) display[key] = String(Number(display[key].replace(/^[wW]/, '')));
     }
-    for (let i = 1; i <= 6; ++i) {
+    for (let i = 1; i <= 15; ++i) {
       const key = `displayFavorite${i}`;
       if (display[key].includes(':')) {
         const parts = display[key].split(',').map(p => p.trim().toUpperCase());

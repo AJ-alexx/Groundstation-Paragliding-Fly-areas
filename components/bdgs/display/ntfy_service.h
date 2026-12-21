@@ -80,6 +80,10 @@ class NtfyData {
 class NtfyResponder {
  public:
   void reset() { favorites_.reset(); }
+  void configure(bool favoritesEnabled) {
+    favorites_.reset();
+    if (favoritesEnabled) favorites_.enable();
+  }
   bool watching() const { return favorites_.watching(); }
   // Once per poll: answers the commands of that poll, then lets the
   // favourite watch speak.

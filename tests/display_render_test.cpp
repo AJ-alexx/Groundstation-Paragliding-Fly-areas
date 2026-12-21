@@ -2309,11 +2309,12 @@ int main(int argc, char** argv) {
   legacy.widgets.grid = true;
   legacy.widgets.forecast = false;
   auto config = loadConfig(&legacy, sizeof(legacy));
-  assert(config.version == 8 && config.enabled &&
+  assert(config.version == 9 && config.enabled &&
          config.background == flat::DisplayBackground::White);
   assert(config.widgets.forecastView == flat::ForecastView::Periods);
   assert(!strcmp(config.title, legacy.title));
-  assert(!memcmp(config.favorites, legacy.favorites, sizeof(config.favorites)));
+  assert(!memcmp(config.favorites, legacy.favorites, sizeof(legacy.favorites)));
+  for (int i = 6; i < flat::FAVORITES; ++i) assert(!config.favorites[i].match[0]);
   assert(config.protocols == 5 && config.targetTypes == 3 && config.favoritesOnly);
   assert(!config.radarWeather);
   assert(!memcmp(config.widgets.slots, legacy.widgets.slots, sizeof(config.widgets.slots)));
@@ -2335,7 +2336,7 @@ int main(int argc, char** argv) {
     old.version = mode == flat::DisplayBackground::Alternating ? 5 : 4;
     old.background = mode;
     const auto migrated = loadConfig(&old, sizeof(old));
-    assert(migrated.version == 8 && migrated.background == mode);
+    assert(migrated.version == 9 && migrated.background == mode);
     assert(!migrated.widgets.clock);
     assert(migrated.widgets.hiddenPages == flat::HIDE_CLOUDS);
     assert(migrated.widgets.slots[11].station == 47800);
@@ -2351,21 +2352,32 @@ int main(int argc, char** argv) {
   assert(restored.background == flat::DisplayBackground::Alternating &&
          restored.widgets.forecastView == flat::ForecastView::Alternating);
   assert(restored.widgets.slots[11].station == 47800);
-  assert(restored.version == 8 && restored.widgets.clock && restored.ogn[0].enabled &&
+  assert(restored.version == 9 && restored.widgets.clock && restored.ogn[0].enabled &&
          !strcmp(restored.ogn[0].callsign, "FNTABC123"));
   // The bits of the former image switches survive a reload untouched.
   config.widgets.hiddenPages |= 4 | 8;
   assert(loadConfig(&config, sizeof(config)).widgets.hiddenPages == (flat::HIDE_CLOUDS | 4 | 8));
-  config.version = 6;
-  const auto migratedV6 = loadConfig(&config, sizeof(config));
-  assert(migratedV6.version == 8 && !migratedV6.widgets.clock);
+  LegacyDisplayConfigV8 oldV8 = {};
+  oldV8.version = 6;
+  oldV8.enabled = config.enabled;
+  memcpy(oldV8.favorites, config.favorites, sizeof(oldV8.favorites));
+  memcpy(oldV8.title, config.title, sizeof(oldV8.title));
+  oldV8.protocols = config.protocols;
+  oldV8.targetTypes = config.targetTypes;
+  oldV8.favoritesOnly = config.favoritesOnly;
+  oldV8.radarWeather = config.radarWeather;
+  oldV8.widgets = config.widgets;
+  oldV8.background = config.background;
+  memcpy(oldV8.ogn, config.ogn, sizeof(oldV8.ogn));
+  const auto migratedV6 = loadConfig(&oldV8, sizeof(oldV8));
+  assert(migratedV6.version == 9 && !migratedV6.widgets.clock);
   assert(migratedV6.ogn[0].enabled && migratedV6.widgets.slots[11].station == 47800);
-  config.version = 7;
-  config.widgets.hiddenPages = 255;  // old tail padding may contain arbitrary data
-  const auto migratedV7 = loadConfig(&config, sizeof(config));
-  assert(migratedV7.version == 8 && migratedV7.widgets.hiddenPages == flat::HIDE_CLOUDS);
-  config.widgets.forecast = true;
-  assert(loadConfig(&config, sizeof(config)).widgets.hiddenPages == 0);
+  oldV8.version = 7;
+  oldV8.widgets.hiddenPages = 255;  // old tail padding may contain arbitrary data
+  const auto migratedV7 = loadConfig(&oldV8, sizeof(oldV8));
+  assert(migratedV7.version == 9 && migratedV7.widgets.hiddenPages == flat::HIDE_CLOUDS);
+  oldV8.widgets.forecast = true;
+  assert(loadConfig(&oldV8, sizeof(oldV8)).widgets.hiddenPages == 0);
   LegacyDisplayConfigV2 v2 = {};
   v2.version = 2;
   strcpy(v2.title, "Alt");

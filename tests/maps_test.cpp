@@ -235,7 +235,7 @@ int main() {
       rotating.ogn[i] = rotating.ogn[0];
     }
     unsigned seen = 0;
-    for (uint32_t t = 0; t < 1800000; t += 10000) {
+    for (uint32_t t = 0; t < 2400000; t += 10000) {
       rotating.elapsedMs = t;
       if (flat::displayPage(rotating).kind == flat::DisplayPageKind::Ogn)
         seen |= 1U << flat::ognMapFavorite(rotating);

@@ -401,6 +401,23 @@ void testFlows() {
     assert(server.requests.size() == quiet);
   }
 
+  // The persisted setting enables favourite notifications without a command.
+  {
+    Server server;
+    Station station;
+    station.show(server.clock, true);
+    NtfyResponder responder;
+    responder.configure(true);
+    responder.run(server, station, TARGET, {});
+    assert(responder.watching() && server.posts() == 1);
+    assert(has(message(server.requests[0]), "Anna: fliegend"));
+    responder.configure(false);
+    server.clock += 5000;
+    station.show(server.clock, true, FAVORITE_STATE_WALKING);
+    responder.run(server, station, TARGET, {});
+    assert(!responder.watching() && server.posts() == 1);
+  }
+
   // A public topic without a token (released by the user): the same answers
   // and watch messages, sent without an Authorization header. The station
   // asks the server nothing about who may read.

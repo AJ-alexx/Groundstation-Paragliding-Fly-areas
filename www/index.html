@@ -365,6 +365,8 @@
     <div class="card">
       <div class="card-head"><h2>ntfy-Nachrichten</h2></div>
       <label class="check"><input type="checkbox" id="ntfyEnabled"><span class="text">ntfy aktivieren</span></label>
+      <label class="check"><input type="checkbox" id="ntfyFavoritesEnabled" checked><span class="text">Favoriten über ntfy informieren
+        <small>Aktiviert die automatische Meldung beim Auftauchen oder Zustandswechsel eines Favoriten.</small></span></label>
       <p class="hint" id="ntfyStatus">ntfy startet</p>
       <div class="field"><label for="ntfyServer">ntfy-Server</label>
         <input id="ntfyServer" type="url" maxlength="192" value="https://ntfy.sh">
@@ -390,8 +392,9 @@
         <p><code>Fluggel&auml;nde heute</code> / <code>Fluggel&auml;nde morgen</code>: ausgew&auml;hlte Gel&auml;nde mit passenden Stunden
           aus der Ortsprognose des Gel&auml;ndes, je Gel&auml;nde eine eigene Nachricht. St&uuml;ndliche Modellwerte, keine Flugfreigabe.</p>
         <p><code>Informiere Favoriten</code>: nennt die jetzt empfangenen Favoriten mit Position und meldet danach,
-          wenn ein Favorit auftaucht oder sein Zustand wechselt. <code>Favoriten stopp</code> schaltet nur das aus.
-          Nach einem Neustart ist die Beobachtung immer aus.</p>
+          wenn ein Favorit auftaucht oder sein Zustand wechselt. <code>Favoriten stopp</code> schaltet nur das bis
+          zum nächsten Neustart oder Speichern der ntfy-Einstellungen aus. Die Option
+          <em>Favoriten über ntfy informieren</em> steuert die automatische Beobachtung dauerhaft.</p>
         <p class="hint warn">Die Station pr&uuml;ft nicht, wer das Thema lesen oder beschreiben darf, auch nicht bei
           &ouml;ffentlichen Themen ohne Token: Wer das Thema lesen kann, sieht die Standorte der Favoriten;
           wer schreiben kann, kann diese Befehle senden.</p>
@@ -489,7 +492,7 @@
       </div>
       <label class="check">
         <input type="checkbox" id="nightSaving">
-        <span class="text">Night power saving<small>From sunset to sunrise the radio only listens when a weather station's packet is due, plus six minutes every hour to find new ones. No FLARM, ADS-L or paraglider tracking at night.</small></span>
+        <span class="text">Night power saving<small>From sunset to sunrise the radio only listens when a weather station's packet is due, plus six minutes every hour to find new ones. Pilot favorites, radar tracking, FLARM, ADS-L and OGN lookup are paused at night.</small></span>
       </label>
       <p class="hint indent" id="nightHint"></p>
       <p class="hint warn" id="batteryApWarning" hidden>"Access Point (AP) always on" costs about 100 mA - not suitable for a battery.</p>
@@ -618,7 +621,7 @@
         </div>
       </details>
       <details class="settings-group" name="display-settings">
-        <summary><strong>Favoriten</strong><span id="displayFavoriteCount" class="settings-count">0 / 6 eingerichtet</span></summary>
+        <summary><strong>Favoriten</strong><span id="displayFavoriteCount" class="settings-count">0 / 15 eingerichtet</span></summary>
         <div class="settings-content">
           <label class="check"><input type="checkbox" id="displayFavoritesOnly"><span class="text">Nur Favoriten anzeigen</span></label>
           <p class="hint">Einen Favoriten zum Bearbeiten oeffnen. Adresse: FANET:ABC123,
@@ -762,7 +765,7 @@
 
     <div class="card">
       <div class="card-head"><h2>DHV-XC</h2></div>
-      <p class="hint">Mein Verein: ein oder zwei Vereine. Je Verein zeigt das E-Paper auf eigenen Seiten die
+      <p class="hint">Meine Vereine: bis zu fünf Vereine. Je Verein zeigt das E-Paper auf eigenen Seiten die
         Fluege des letzten Flugtags aus dem DHV-XC, sechs Fluege pro Seite und hoechstens zwoelf
         (bei mehr: die zwoelf mit den meisten XC-Punkten); bei weniger als sechs
         wird mit aelteren Fluegen desselben Vereins aufgefuellt. Die Seiten erscheinen im Seitenwechsel

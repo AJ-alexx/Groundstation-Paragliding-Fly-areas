@@ -24,6 +24,14 @@
 
 namespace {
 struct Config {
+  uint32_t version = 2;
+  bool enabled = false;
+  bool favoritesEnabled = true;
+  char server[193] = "https://ntfy.sh";
+  char topic[65] = {};
+  char token[161] = {};
+};
+struct ConfigV1 {
   uint32_t version = 1;
   bool enabled = false;
   char server[193] = "https://ntfy.sh";
@@ -348,8 +356,7 @@ void runNtfy(void*) {
         baseline = time(nullptr);
         cursor.clear();
         for (auto& id : recent) id.clear();
-        // Saving the ntfy settings ends the favourite watch: the topic may be another one.
-        responder.reset();
+        responder.configure(settings.favoritesEnabled);
       }
       bool ok = false;
       std::vector<Command> commands;
@@ -387,14 +394,31 @@ void ntfyBegin(bool resetSettings) {
   if (resetSettings) {
     if (!storage.clear()) ESP_LOGE("ntfy", "Cannot reset settings");
   } else if (storage.isKey("config")) {
-    Config saved;
-    const bool loaded = storage.getBytesLength("config") == sizeof(saved) &&
-        storage.getBytes("config", &saved, sizeof(saved)) == sizeof(saved);
-    saved.server[192] = saved.topic[64] = saved.token[160] = '\0';
-    if (loaded && saved.version == 1 && flat::validNtfyServer(saved.server) &&
-        (!saved.topic[0] || flat::validNtfyTopic(saved.topic)) && validToken(saved.token) &&
-        (!saved.enabled || saved.topic[0])) config = saved;
-    else ESP_LOGE("ntfy", "Invalid stored configuration; ntfy remains disabled");
+    const size_t length = storage.getBytesLength("config");
+    Config loaded;
+    bool valid = false;
+    if (length == sizeof(loaded) &&
+        storage.getBytes("config", &loaded, sizeof(loaded)) == sizeof(loaded)) {
+      loaded.server[192] = loaded.topic[64] = loaded.token[160] = '\0';
+      valid = loaded.version == 2;
+      if (valid) config = loaded;
+    } else if (length == sizeof(ConfigV1)) {
+      ConfigV1 previous;
+      valid = storage.getBytes("config", &previous, sizeof(previous)) == sizeof(previous);
+      previous.server[192] = previous.topic[64] = previous.token[160] = '\0';
+      if (valid && previous.version == 1) {
+        config.enabled = previous.enabled;
+        snprintf(config.server, sizeof(config.server), "%s", previous.server);
+        snprintf(config.topic, sizeof(config.topic), "%s", previous.topic);
+        snprintf(config.token, sizeof(config.token), "%s", previous.token);
+      } else valid = false;
+    }
+    if (!valid || !flat::validNtfyServer(config.server) ||
+        (config.topic[0] && !flat::validNtfyTopic(config.topic)) ||
+        !validToken(config.token) || (config.enabled && !config.topic[0])) {
+      ESP_LOGE("ntfy", "Invalid stored configuration; ntfy remains disabled");
+      config = Config();
+    }
   }
   storage.end();
   if (xTaskCreate(runNtfy, "ntfy", 10240, nullptr, 1, nullptr) != pdPASS) {
@@ -407,6 +431,7 @@ void ntfyReadSettings(JsonDocument& response, bool includeSecret) {
   if (!mutex) { response["ntfyStatus"] = "ntfy nicht verfuegbar"; return; }
   xSemaphoreTake(mutex, portMAX_DELAY);
   response["ntfyEnabled"] = config.enabled;
+  response["ntfyFavoritesEnabled"] = config.favoritesEnabled;
   response["ntfyServer"] = config.server;
   response["ntfyTopic"] = config.topic;
   response["ntfyTokenSet"] = config.token[0] != '\0';
@@ -429,6 +454,8 @@ bool ntfySaveSettings(JsonVariantConst request, String& error) {
   xSemaphoreTake(mutex, portMAX_DELAY);
   Config next = config;
   next.enabled = request["ntfyEnabled"];
+  if (request["ntfyFavoritesEnabled"].is<bool>())
+    next.favoritesEnabled = request["ntfyFavoritesEnabled"].as<bool>();
   snprintf(next.server, sizeof(next.server), "%s", server);
   snprintf(next.topic, sizeof(next.topic), "%s", topic);
   if (request["ntfyClearToken"].as<bool>()) next.token[0] = '\0';

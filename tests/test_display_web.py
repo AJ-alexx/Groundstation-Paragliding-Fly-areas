@@ -39,8 +39,8 @@ const fields = {
   widgetForecast: { type: 'checkbox', checked: true },
   saveDisplayBtn: { addEventListener: (_, callback) => { save = callback; } },
 };
-for (let i = 1; i <= 6; i++) {
-  fields[`displayFavorite${i}`] = { value: `FANET:00000${i}` };
+for (let i = 1; i <= 15; i++) {
+  fields[`displayFavorite${i}`] = { value: `FANET:${String(i).padStart(6, '0')}` };
   fields[`displayLabel${i}`] = { value: `Pilot ${i}` };
   fields[`displayOgn${i}`] = { type: 'checkbox', checked: false };
   fields[`displayOgnId${i}`] = { value: '' };
@@ -75,8 +75,8 @@ const context = {
 vm.createContext(context);
 vm.runInContext(SOURCE, context);
 const favoriteGroups = fields.displayFavorites.innerHTML.match(/<details\b[\s\S]*?<\/details>/g);
-assert.equal(favoriteGroups.length, 6);
-for (let i = 1; i <= 6; ++i) {
+assert.equal(favoriteGroups.length, 15);
+for (let i = 1; i <= 15; ++i) {
   assert(favoriteGroups[i - 1].includes(`id="displayFavorite${i}"`));
   assert(favoriteGroups[i - 1].includes(`id="displayOgn${i}" type="checkbox"`));
   assert(favoriteGroups[i - 1].includes(`id="displayOgnId${i}"`));
@@ -88,7 +88,7 @@ assert(fields.displayWidgets.innerHTML.includes('id="widgetUnit1" type="hidden" 
 assert(fields.displayWidgets.innerHTML.includes('name="display-widget"'));
 inputHandlers.favorites();
 assert.equal(summaries.favoriteTitle1, 'Pilot 1');
-assert.equal(summaries.displayFavoriteCount, '6 / 6 eingerichtet');
+assert.equal(summaries.displayFavoriteCount, '15 / 15 eingerichtet');
 assert.equal(summaries.displayWidgetCount, '0 / 12 eingerichtet');
 let focused = false;
 const entry = { open: true, querySelector: () => ({ focus: () => { focused = true; } }) };
@@ -123,8 +123,8 @@ assert.equal(messages[0].displayFanet, true);
 assert.equal(messages[0].widgetUnit1, 0);
 assert.equal(messages[0].widgetTimezone1, 'Europe/Berlin');
 assert(!('widgetPage1' in messages[0]));
-for (let i = 1; i <= 6; i++) {
-  assert.equal(messages[0][`displayFavorite${i}`], `FANET:00000${i}`);
+for (let i = 1; i <= 15; i++) {
+  assert.equal(messages[0][`displayFavorite${i}`], `FANET:${String(i).padStart(6, '0')}`);
   assert.equal(messages[0][`displayLabel${i}`], `Pilot ${i}`);
 }
 fields.displayFavorite1.value = 'ä'.repeat(25);

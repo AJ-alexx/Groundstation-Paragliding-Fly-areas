@@ -88,14 +88,15 @@ std::vector<std::string> favoriteStatusBlocks(const FavoriteSightings& sightings
 std::vector<std::string> favoriteEventBlocks(const FavoriteSightings& sightings,
                                              const FavoriteEvent* events, int count);
 
-// What the ntfy task does with the two favourite commands. Positions leave
-// the station only after "Informiere Favoriten" was received: as its answer
-// and, until "Favoriten stopp", a restart or saved ntfy settings, as watch
-// messages. They go to the configured topic as it is; the station does not
-// check who can read that topic.
+// What the ntfy task does with the favourite setting and two commands.
+// Enabling notifications starts the watch without a command; "Informiere
+// Favoriten" additionally sends its current-state answer. "Favoriten stopp"
+// ends it until the next ntfy configuration activation. Messages go to the
+// configured topic as it is; the station does not check who can read it.
 class FavoriteNotifier {
  public:
   void reset();                 // ntfy settings changed or switched off
+  void enable();                // ntfy favorite notifications enabled in settings
   void inform(uint64_t nowMs);  // "Informiere Favoriten" received
   void stop(std::vector<std::string>& messages);  // "Favoriten stopp" received
   bool watching() const { return watching_; }

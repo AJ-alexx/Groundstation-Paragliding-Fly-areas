@@ -8,7 +8,7 @@
 
 namespace flat {
 
-constexpr int DHV_CLUBS = 2;
+constexpr int DHV_CLUBS = 5;
 constexpr int DHV_GENERAL = DHV_CLUBS;
 constexpr int DHV_LISTS = DHV_CLUBS + 1;
 constexpr int DHV_PAGE_FLIGHTS = 6;
@@ -32,7 +32,7 @@ struct DhvClubConfig {
 };
 
 struct DhvConfig {
-  uint32_t version = 1;
+  uint32_t version = 2;
   DhvClubConfig clubs[DHV_CLUBS];
 };
 

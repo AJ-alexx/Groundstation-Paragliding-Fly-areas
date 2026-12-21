@@ -324,10 +324,10 @@ int main() {
     assert((static_cast<unsigned char>(pilot[pilot.size()-2]) & 0xE0) == 0xC0);
   }
 
-  // Sections of up to two clubs: page counts map to (club, page).
+  // Sections of up to five clubs: page counts map to (club, page).
   DhvView view;
   int club = 0, page = 0;
-  assert(DHV_CLUBS == 2 && !dhvPageCount(view) && !dhvLocate(view, 0, club, page));
+  assert(DHV_CLUBS == 5 && !dhvPageCount(view) && !dhvLocate(view, 0, club, page));
   view.pages[1] = 3;  // the second club alone
   assert(dhvPageCount(view) == 3 && dhvLocate(view, 2, club, page) && club == 1 && page == 2);
   view.pages[0] = 2;

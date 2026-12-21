@@ -287,6 +287,11 @@ std::vector<std::string> favoriteEventBlocks(const FavoriteSightings& sightings,
 
 void FavoriteNotifier::reset() { *this = FavoriteNotifier(); }
 
+void FavoriteNotifier::enable() {
+  reset();
+  watching_ = true;
+}
+
 void FavoriteNotifier::inform(uint64_t nowMs) {
   informPending_ = true;
   informMs_ = nowMs;

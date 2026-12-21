@@ -15,7 +15,7 @@ namespace flat {
 
 constexpr int MAX_TARGETS = 20;
 constexpr int MAX_WEATHER = 20;
-constexpr int FAVORITES = 6;
+constexpr int FAVORITES = 15;
 constexpr uint32_t TARGET_TTL_MS = 180000;
 constexpr uint32_t WEATHER_TTL_MS = 900000;
 constexpr uint32_t REFRESH_MS = 10000;
@@ -52,7 +52,7 @@ struct DisplayBackgroundState {
 };
 
 struct DisplayConfig {
-  uint32_t version = 8;
+  uint32_t version = 9;
   bool enabled = true;
   Favorite favorites[FAVORITES];
   char title[33] = {};

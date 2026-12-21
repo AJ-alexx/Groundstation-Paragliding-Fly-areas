@@ -1376,6 +1376,7 @@ void handle_fanet() {
   }
 
   else if (header->type == FANET_PCK_TYPE_TRACKING) {
+    if (bd_night_active()) return;
     trackingData td;
     if (unpack_trackingdata(byteArr, &td, bd_radio_packet_rssi(), radio_phy->getSNR())) {
       store_lock();
@@ -1398,6 +1399,7 @@ void handle_fanet() {
   }
 
   else if (header->type == FANET_PCK_TYPE_GROUND_TRACKING) {
+    if (bd_night_active()) return;
     trackingData td;
     if (unpack_ground_trackingdata(byteArr, &td, bd_radio_packet_rssi(), radio_phy->getSNR())) {
       store_lock();

@@ -116,6 +116,7 @@ Oeffne **Settings / ntfy-Nachrichten**, direkt unter **WiFi**.
 | Einstellung | Was du eintraegst |
 |---|---|
 | **ntfy aktivieren** | Nachrichtenempfang ein- oder ausschalten |
+| **Favoriten über ntfy informieren** | Favoriten beim ersten Auftauchen sowie bei Zustandswechseln automatisch im ntfy-Thema melden; standardmäßig aktiviert |
 | **ntfy-Server** | Standardmaessig `https://ntfy.sh`, alternativ dein eigener HTTPS-Server; kein abschliessender Schraegstrich |
 | **Abonniertes Thema** | Dein Themenname, maximal 64 Buchstaben, Ziffern, Bindestriche oder Unterstriche |
 | **Zugriffstoken (optional)** | Bei einem geschuetzten Thema einen Token mit Lese- und Schreibberechtigung fuer dieses Thema |
@@ -342,7 +343,8 @@ Server; die Station zeigt dazu nichts an und stuft kein Thema als
 
 | Lage | Verhalten |
 |---|---|
-| Nach Neustart, nach dem Speichern der ntfy-Einstellungen oder ohne Befehl | Beobachtung **aus**; es wird kein Standort gesendet |
+| Einstellung **Favoriten über ntfy informieren** aktiv (standardmäßig) | Beobachtung nach Neustart oder Speichern der ntfy-Einstellungen wieder **ein** |
+| Einstellung **Favoriten über ntfy informieren** inaktiv | Keine automatische Beobachtung; `Informiere Favoriten` kann sie weiterhin einmalig starten |
 | `Informiere Favoriten` empfangen | Antwort mit Standorten, Beobachtung **ein** |
 | `Favoriten stopp` empfangen | Beobachtung **aus** |
 | Der Server lehnt das Senden ab (HTTP 4xx außer 429, z. B. 401/403 ohne Schreibrecht) | Kein weiterer Versuch für diese Nachricht; Statuszeile „Favoriten: ntfy-Server lehnt das Senden ab (HTTP …)“. Wurde so schon die Antwort auf den Befehl abgelehnt, bleibt die Beobachtung aus |
@@ -1754,7 +1756,7 @@ solange Display, Internet und Uhrzeit vorhanden sind.
 *Layoutbeispiel mit erfundenen Testdaten, keine echten Fluege.*
 
 - Oben stehen der Vereinsname, der letzte Flugtag mit Anzahl der Fluege und
-  rechts `Flugseite 1/2`, bei zwei Vereinen zusaetzlich `Verein 1/2`.
+  rechts `Flugseite 1/2`, bei mehreren Vereinen zusaetzlich `Verein 1/N`.
 - Jede Seite zeigt **sechs Fluege**. Gezeigt wird der letzte Tag, an dem der
   Verein geflogen ist, mit **hoechstens zwoelf Fluegen** auf ein oder zwei
   Seiten. Gab es mehr, steht dort `beste 12 von mehr`: Es sind die zwoelf
@@ -1880,7 +1882,7 @@ verwenden. Fehlermeldungen des Portals beachten.
 voruebergehend unterbrochen; die gespeicherten Einstellungen bleiben bestehen.
 
 **Export configuration** liest die gespeicherten Einstellungen frisch vom
-Geraet und sichert System/Funk, WLAN, Display, alle sechs Favoriten samt
+Geraet und sichert System/Funk, WLAN, Display, alle 15 Favoriten samt
 OGN/Labels/Filtern, alle zwoelf Wetter-Widgets mit Ansicht/Einheit/
 Zeitraum/Zeitzone, Radar-/Seitenwechseloptionen, Uhrseite, die beiden
 DHV-XC-Vereine, ntfy sowie die kompletten **Fluggelände**-Daten:

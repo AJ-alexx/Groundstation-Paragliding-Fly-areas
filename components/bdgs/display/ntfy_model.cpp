@@ -222,8 +222,9 @@ const char* ntfyHelp() {
       "Achtung: Wer dieses ntfy-Thema lesen kann, sieht die Standorte; die Station pr\xC3\xBC" "ft "
       "nicht, wer das ist.\n"
       "Favoriten stopp\n"
-      "Schaltet nur die Favoriten-Beobachtung aus. Auch ein Neustart oder das Speichern der "
-      "ntfy-Einstellungen beendet sie.\n\n"
+      "Schaltet nur die laufende Favoriten-Beobachtung aus. Ein Neustart oder das Speichern "
+      "der ntfy-Einstellungen aktiviert sie wieder, wenn \"Favoriten \xC3\xBC" "ber ntfy informieren\" "
+      "in den Einstellungen eingeschaltet ist.\n\n"
       "Hilfe\n"
       "Diese Anleitung.";
 }

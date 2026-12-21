@@ -14,6 +14,7 @@
 
 #include "bd_console.h"
 #include "bd_fwupdate.h"
+#include "bd_night.h"
 #include "bd_power.h"
 #include "bd_state.h"
 #include "bd_web.h"
@@ -992,7 +993,7 @@ static void service_reception() {
     settings_unlock();
   }
   const bool ready = bd_net_sta_connected() && !otaUploadInProgress;
-  s_ogn_active = ognTick(ready);
+  s_ogn_active = ognTick(ready, bd_night_active());
   if (settings.sendAPRS && !otaUploadInProgress) aprs.run(ready);
   bd_aprs_drain(ready);
   bd_watchdog_feed();

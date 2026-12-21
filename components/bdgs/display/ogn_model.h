@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 namespace flat {
-constexpr int OGN_FAVORITES = 6;
+constexpr int OGN_FAVORITES = 15;
 constexpr uint32_t OGN_TTL_SECONDS = 180;
 constexpr size_t OGN_LINE_LIMIT = 512;
 constexpr const char* OGN_HOST = "aprs.glidernet.org";

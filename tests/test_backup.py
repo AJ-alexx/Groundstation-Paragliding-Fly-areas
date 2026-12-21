@@ -319,20 +319,22 @@ async function main() {
     receiveFanet:true,receiveFlarm:true,receiveAdsl:true,sendDiagnostics:true,remoteConfig:true,
     sta_ssid:'Testnetz',sta_password:'test-only-password',ap_ssid:'XIAO-Test',ap_password:'example-only',
     keepAP:false,apAutoOff:true,
-    ntfyEnabled:true,ntfyServer:'https://ntfy.sh',ntfyTopic:'test-only',
+    ntfyEnabled:true,ntfyFavoritesEnabled:true,ntfyServer:'https://ntfy.sh',ntfyTopic:'test-only',
     ntfyToken:'test-only-token'});
   DISPLAY_FIELDS.forEach(f => { c[f] = true; });
   Object.assign(c, {displayBackground:'alternating',forecastView:1,displayClock:true,
     displayClouds:true,displayGroupCompass:false,displayGroupSites:false,displayGroupDhv:true,
     displayTitle:'Mein Display',widgetRadar:12,widgetInterval:120,widgetGrid:true,widgetForecast:false});
-  for (let i=1;i<=6;++i) Object.assign(c, {
-    [`displayFavorite${i}`]:`FANET:11000${i}`, [`displayLabel${i}`]:`Pilot ${i}`,
-    [`displayOgn${i}`]:true,[`displayOgnId${i}`]:`FNT11000${i}`});
+  for (let i=1;i<=15;++i) Object.assign(c, {
+    [`displayFavorite${i}`]:`FANET:${String(110000+i)}`, [`displayLabel${i}`]:`Pilot ${i}`,
+    [`displayOgn${i}`]:true,[`displayOgnId${i}`]:`FNT${String(110000+i)}`});
   for (let i=1;i<=12;++i) Object.assign(c, {
     [`widgetId${i}`]:String(47000+i),[`widgetStyle${i}`]:i%4,[`widgetUnit${i}`]:i%3,
     [`widgetMinutes${i}`]:360,[`widgetTimezone${i}`]:'Europe/Berlin'});
   // Example club IDs only; no club is built into the firmware.
-  Object.assign(c, {dhvClub1:'54321',dhvLabel1:'Mein Verein',dhvClub2:'-77',dhvLabel2:''});
+  Object.assign(c, {dhvClub1:'54321',dhvLabel1:'Mein Verein',dhvClub2:'-77',dhvLabel2:'',
+    dhvClub3:'101',dhvLabel3:'Dritter',dhvClub4:'102',dhvLabel4:'Vierter',
+    dhvClub5:'103',dhvLabel5:'Fuenfter'});
   // Example site IDs only; no selection is built into the firmware.
   Object.assign(c, {sitesEnabled:true,sitesShowSlope:true,sitesShowTowing:false,sitesConsiderRain:true,sitesConsiderSunset:true,
     sitesRadius:300,sitesLimitsConfigured:true,
@@ -354,7 +356,8 @@ async function main() {
   assert.equal(backup.sitesConsiderSunset, true);
   assert.equal(backup.sitesShowSlope, true);
   assert.equal(backup.sitesShowTowing, false);
-  assert(!('dhvClub3' in backup));
+  assert.equal(backup.dhvClub5, '103');
+  assert(!('dhvClub6' in backup));
   // The user site database is a separate paged section: edited base records,
   // user-created sites and tombstones of deleted sites all roundtrip.
   serverUserDb = [
@@ -537,7 +540,7 @@ async function main() {
       {unknown:1},{_backupVersion:999,displayClock:true},[],null,{widgetId1:null},
       {flarmDutyProfile:4},{sta_password:'x'.repeat(64)},{dhvClub1:'Gleitschirmclub'},
       {dhvClub1:54321},{dhvClub1:'54321&x=1'},{dhvClub2:'',dhvLabel2:'Name ohne ID'},
-      {dhvClub2:'54321'},{dhvClub3:'7'},{dhvLabel1:'x'.repeat(49)},
+      {dhvClub2:'54321'},{dhvClub6:'7'},{dhvLabel1:'x'.repeat(49)},
       {webAccess:{salt:'bad',hash:'b'.repeat(64)}},
       {webAccess:{salt:'a'.repeat(32),hash:'0'.repeat(64)}},
       {webAccess:{salt:'a'.repeat(32),hash:'b'.repeat(63)+'g'}},

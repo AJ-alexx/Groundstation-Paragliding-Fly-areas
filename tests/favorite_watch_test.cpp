@@ -238,8 +238,8 @@ void testWatch() {
   assert(watch.evaluate(seen(t, true, FAVORITE_STATE_FLYING), t, events) == 0);
 }
 
-// Off until "Informiere Favoriten", on until "Favoriten stopp" or reset();
-// the notifier does not ask who can read the topic.
+// Off until enabled or "Informiere Favoriten", on until "Favoriten stopp" or
+// reset(); the notifier does not ask who can read the topic.
 void testNotifier() {
   FavoriteNotifier notifier;
   std::vector<std::string> out;
@@ -390,6 +390,14 @@ void testNotifier() {
   notifier.step(FavoriteSightings(), t, out);
   assert(out.size() == 1 && has(out[0], "keine aktuellen Empfangsdaten") && !notifier.watching());
   out.clear();
+  // The saved setting starts watching without sending the command first.
+  notifier.enable();
+  t += 10000;
+  notifier.step(seen(t, true, FAVORITE_STATE_FLYING), t, out);
+  assert(out.size() == 1 && has(out[0], "Anna: fliegend") && notifier.watching());
+  out.clear();
+  notifier.reset();
+
   // Restart or saved ntfy settings (reset): off again, also a pending command
   // and a running watch; nothing switches it on but a new command.
   notifier.inform(t);

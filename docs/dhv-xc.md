@@ -12,13 +12,13 @@ Bei Funkempfang werden die Abrufe so geplant, dass der Empfang Vorrang behält.
 
 ## Was die Firmware macht
 
-- **Ein oder zwei Vereine**, im WLAN-Menue unter **Settings / DHV-XC** als
+- **Bis zu fünf Vereine**, im WLAN-Menue unter **Settings / DHV-XC** als
   **Mein Verein 1** und **Mein Verein 2**. Nichts ist fest eingebaut, beide
   sind anfangs leer; ein Verein allein genuegt, der zweite bleibt einfach leer.
 - Je Verein eigene Displayseiten mit **sechs Fluegen pro Seite**.
 - Gezeigt wird der **letzte Tag, an dem der Verein Fluege hat** (nicht
   zwingend heute), mit **hoechstens zwoelf Fluegen**: 6 Fluege ergeben eine
-  Seite, 7 bis 12 zwei. Zwei Vereine ergeben also hoechstens vier Flugseiten.
+  Seite, 7 bis 12 zwei. Fünf Vereine ergeben also hoechstens zehn Flugseiten.
 - Hatte der Tag **mehr als zwoelf Fluege**, erscheinen die **zwoelf mit den
   meisten XC-Punkten**. Die Seite sagt das (`beste 12 von mehr`), der Status
   im WLAN-Menue ebenfalls. Der Tag wird dann nicht als vollstaendig ausgegeben.
@@ -40,8 +40,8 @@ Bei Funkempfang werden die Abrufe so geplant, dass der Empfang Vorrang behält.
 - Je Flug: Pilot, Startplatz, XC-Punkte, XC-Strecke in km, XC-Schnitt in
   km/h, Start- und Landezeit, Flugdauer. Fehlt ein Wert in der Antwort,
   steht `n.v.` da.
-- Kopf der Seite: Vereinsname, Flugtag mit Anzahl, bei zwei Vereinen
-  `Verein 1/2`, dazu `Flugseite 1/2`, Vereins-ID und Stand des Abrufs.
+- Kopf der Seite: Vereinsname, Flugtag mit Anzahl, bei mehreren Vereinen
+  `Verein 1/N`, dazu `Flugseite 1/2`, Vereins-ID und Stand des Abrufs.
 - Die Seiten laufen im Seitenwechsel **ohne Empfang** mit und sind nach dem
   Freigeben aller Seiten (Taste laenger als 3 Sekunden) per Taster erreichbar.
   Der Umlauf bei Empfang bleibt unveraendert: nur Radar und OGN.
@@ -184,7 +184,7 @@ Ortszeit am Startplatz, ist aber vom Betreiber nicht dokumentiert.
 ### Speicher
 
 Der DHV-XC-Block wird beim Start einmal im PSRAM belegt, gleich ob kein, ein
-oder zwei Vereine eingetragen sind. Der Start meldet seine Groesse im
+oder bis zu fünf Vereine eingetragen sind. Der Start meldet seine Groesse im
 seriellen Protokoll. Abruf und Anzeige laufen in den vorhandenen Aufgaben;
 es wird keine eigene DHV-Task gestartet.
 
@@ -211,7 +211,7 @@ was ein Abruf wirklich kostet.
 
 ## Sicherung
 
-Die beiden Vereins-IDs und Anzeigenamen gehoeren zur Konfigurationssicherung
+Die fünf Vereins-IDs und Anzeigenamen gehoeren zur Konfigurationssicherung
 (`dhvClub1-2`, `dhvLabel1-2`) und haben eine eigene Speichergruppe `save_dhv`
 mit Bestaetigung erst nach dem Schreiben ins NVS. Aeltere Sicherungen ohne
 diese Felder lassen die eingestellten Vereine unveraendert. Fluglisten und
@@ -273,7 +273,7 @@ Firmware bleiben, wie sie sind; es gibt dafuer keine Einstellung.
 
 Geprueft wird dort unter anderem:
 
-- zwei Vereine mit eigener ID und getrennten Listen, ein Verein allein,
+- bis zu fünf Vereine mit eigener ID und getrennten Listen, ein Verein allein,
 - 6 / 7 / 12 Fluege am letzten Tag ergeben 1 / 2 / 2 Seiten, ohne aeltere Fluege,
 - 13 und 75 Fluege am letzten Tag: die besten zwoelf auf zwei Seiten, als
   Auswahl gekennzeichnet, mit einer einzigen Anfrage,
