@@ -176,10 +176,19 @@ std::string stationWidgetSvg(unsigned provider, uint32_t station, const StationH
            latest.speed, latest.gust, utc.tm_hour, utc.tm_min);
   svg += line;
   if (latest.hasDirection) {
-    static const char* compass[] = {"N", "NO", "O", "SO", "S", "SW", "W", "NW"};
-    const unsigned sector = unsigned((latest.direction + 22.5f) / 45) % 8;
-    snprintf(line, sizeof(line), "<text x=\"244\" y=\"46\" font-size=\"13\" font-weight=\"bold\">%s %.0f°</text>",
-             compass[sector], latest.direction);
+    const float angle = latest.direction * 0.01745329252f;
+    const float dx = -sinf(angle), dy = cosf(angle);
+    const float x = 278, y = 37;
+    snprintf(line, sizeof(line),
+             "<polygon points=\"%.1f,%.1f %.1f,%.1f %.1f,%.1f %.1f,%.1f "
+             "%.1f,%.1f %.1f,%.1f %.1f,%.1f\" fill=\"#000\"/>",
+             x + 14*dx, y + 14*dy,
+             x + 2*dx - 8*dy, y + 2*dy + 8*dx,
+             x + 2*dx - 3*dy, y + 2*dy + 3*dx,
+             x - 13*dx - 3*dy, y - 13*dy + 3*dx,
+             x - 13*dx + 3*dy, y - 13*dy - 3*dx,
+             x + 2*dx + 3*dy, y + 2*dy - 3*dx,
+             x + 2*dx + 8*dy, y + 2*dy - 8*dx);
     svg += line;
   }
   if (provider == 1)

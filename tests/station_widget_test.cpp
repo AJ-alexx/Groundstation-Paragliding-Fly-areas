@@ -5,7 +5,30 @@
 #include <fstream>
 #include <string>
 
+static void checkDirectionArrows() {
+  const char* tips[] = {"278.0,51.0", "264.0,37.0", "278.0,23.0", "292.0,37.0"};
+  for (unsigned provider = 1; provider <= 2; ++provider) {
+    flat::StationHistory history;
+    flat::StationMeasurement sample;
+    sample.timestamp = 1735689600;
+    sample.hasDirection = true;
+    for (unsigned i = 0; i < 4; ++i) {
+      sample.direction = float(i * 90);
+      history.count = 0;
+      history.add(sample);
+      const std::string svg = flat::stationWidgetSvg(provider, 123, history);
+      assert(svg.find(std::string("<polygon points=\"") + tips[i]) != std::string::npos);
+      assert(svg.find("°") == std::string::npos);
+    }
+    sample.hasDirection = false;
+    history.count = 0;
+    history.add(sample);
+    assert(flat::stationWidgetSvg(provider, 123, history).find("<polygon") == std::string::npos);
+  }
+}
+
 int main(int argc, char** argv) {
+  checkDirectionArrows();
   const int64_t now = 1735689600;
   const char* holfuy =
       R"({"units":{"wind":{"speed":"km/h","direction":"degrees"}},"data":[{"stationId":123,"stationName":"Test & Berg","dateTime":"2025-01-01T01:00:00+01:00","wind":{"speed":9,"gust":15,"direction":164}}]})";

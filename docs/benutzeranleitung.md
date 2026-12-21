@@ -675,11 +675,11 @@ entfernt das Widget; die Auswahl des Radar-Widgets ist davon unabhaengig.
 | **Darstellung** | Bei Breezedude: Windverlauf, Windverlauf mit Windrose, aktueller Wind ohne Verlauf oder Windrose ohne Verlauf |
 | **Zeitraum (Minuten)** | Bei Breezedude: Rueckblick von 30 bis 360 Minuten in 30-Minuten-Schritten |
 
-Holfuy- und Windbird-Widgets zeigen Wind, Boee, Richtung und Messzeit sowie
+Holfuy- und Windbird-Widgets zeigen Wind, Boee, einen Richtungspfeil und Messzeit sowie
 einen 30-Minuten-Verlauf mit Richtungspfeilen. Die Messdaten werden
 normalerweise alle fuenf Minuten abgerufen; bis zu fuenf Holfuy-Stationen
-werden dabei zusammen abgefragt. Die Pfeile zeigen, **wohin** der Wind weht,
-die Richtungsangabe dagegen, **woher** er kommt. Die Hoehenskala der
+werden dabei zusammen abgefragt. Alle Pfeile zeigen, **wohin** der Wind weht;
+bei fehlender Richtung bleibt der jeweilige Pfeil leer. Die Hoehenskala der
 Verlaufsbalken zeigt km/h; schwarze Balken stehen fuer Wind, graue fuer Boeen.
 Der Verlauf wird im Arbeitsspeicher gesammelt: Nach einem Neustart oder
 Stationswechsel fuellt er sich erst wieder, fehlende Messungen bleiben Luecken.
