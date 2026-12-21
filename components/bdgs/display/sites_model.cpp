@@ -801,13 +801,6 @@ SitesPagePosition sitesPagePosition(const SitesView& view, int page) {
     return position;
   }
   page -= today;
-  if (page < ahead) {
-    position.kind = SitesPageKind::Ahead;
-    position.part = page;
-    position.parts = ahead;
-    return position;
-  }
-  page -= ahead;
   // Diagram pages keep the order of the today list.
   for (int row = 0; row < std::min<int>(view.today.count, SITES_MAX_ACTIVE); ++row) {
     if (view.today.rows[row].hourly < 0) continue;
@@ -817,21 +810,44 @@ SitesPagePosition sitesPagePosition(const SitesView& view, int page) {
       return position;
     }
   }
+  if (page < ahead) {
+    position.kind = SitesPageKind::Ahead;
+    position.part = page;
+    position.parts = ahead;
+    return position;
+  }
   return position;
 }
 
-bool sitesTodayAssessedNoMatch(const SitesView& view) {
-  return view.today.count == 0;
+bool siteTodayStillFlyable(const SitesView& view, const SitePlanRow& row, int64_t now) {
+  const char* date = view.days[0].date;
+  if (now <= 1700000000 || row.utcOffset < -50400 || row.utcOffset > 50400 ||
+      strlen(date) != 10) return false;
+  for (int i = 0; i < 10; ++i)
+    if (i == 4 || i == 7 ? date[i] != '-' : date[i] < '0' || date[i] > '9') return false;
+  for (int i = 0; i < SITES_TODAY_HOURS; ++i)
+    if (row.cells[i].flyable() &&
+        !forecastHourPassed(date, SITES_TODAY_FIRST_HOUR + i, now, row.utcOffset))
+      return true;
+  return false;
+}
+
+bool sitesTodayAssessedNoMatch(const SitesView& view, int64_t now) {
+  for (int i = 0; i < std::min<int>(view.today.count, SITES_MAX_ACTIVE); ++i)
+    if (siteTodayStillFlyable(view, view.today.rows[i], now)) return false;
+  return true;
 }
 
 bool sitesTodayNoForecast(const SitesView& view) {
   return view.todayChecked == 0;
 }
 
-uint64_t sitesIntroListSignature(const SitesView& view) {
+uint64_t sitesIntroListSignature(const SitesView& view, int64_t now) {
   const int count = std::min<int>(view.today.count, SITES_MAX_ACTIVE);
-  uint64_t hash = (14695981039346656037ULL ^ uint64_t(count)) * 1099511628211ULL;
+  uint64_t hash = 14695981039346656037ULL;
   for (int i = 0; i < count; ++i) {
+    if (!siteTodayStillFlyable(view, view.today.rows[i], now)) continue;
+    hash = (hash ^ 0xff) * 1099511628211ULL;
     for (const char c : view.today.rows[i].name) {
       hash = (hash ^ static_cast<uint8_t>(c)) * 1099511628211ULL;
       if (!c) break;

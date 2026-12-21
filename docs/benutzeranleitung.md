@@ -861,7 +861,7 @@ langer Tastendruck bewirkt.
 | **Empfang** | Radar mit Listenunterseiten, OGN-Favoriten | Antenne; bei Radar- oder OGN-Empfang mit Empfangsbögen und Pilot. Manuell **nach** den Empfangsseiten, in der Automatik am Anfang der Gruppe. |
 | **Wetterstationen** | alle Wetterstations-Widgets | Wetterstation |
 | **Wetterbericht** | Wetterbericht und Wolkenverteilung | Wetter über den Bergen |
-| **Fluggelände** | Heute Fluggelände, Vorausschau Fluggelände, Höhenwind-Diagramme | Startender Pilot und rechts die heute passenden Gelände, wenn mindestens ein Gelände eine passende Stunde hat; sonst sitzender Pilot. Ohne Prognosedaten sitzender Pilot mit dem Hinweis **Keine Prognosedaten**. |
+| **Fluggelände** | Heute Fluggelände, Höhenwind-Diagramme, Vorausschau Fluggelände | Startender Pilot und rechts die heute noch passenden Gelände, wenn mindestens ein Gelände in der aktuellen oder einer späteren Stunde passt; sonst sitzender Pilot. Ohne Prognosedaten sitzender Pilot mit dem Hinweis **Keine Prognosedaten**. |
 | **Kompass Fluggebiete** | Hangstart-Windrose (steht nur noch hier), danach die Liste aller beobachteten Gelände nach Entfernung | Blick des Piloten ins Tal mit zeigender Hand und Kompass |
 | **DHV-XC** | alle Vereinsseiten | Flugszene mit Gleitschirmen; Landschaft ohne Piloten, wenn die eingetragenen Vereine heute nachweislich keinen Flug haben |
 
@@ -1351,7 +1351,7 @@ Geländeabrufs. Die Statuszeile unter **Fluggelände** zählt geladene, nicht
 aktuelle und fehlgeschlagene Ortsprognosen; die Statuszeilen unter
 **DHV-XC** nennen den letzten Fehler je Verein.
 
-Nach den beiden Listenseiten folgen **Höhenwind-Diagramme ausschließlich für
+Nach der Heute-Liste folgen **Höhenwind-Diagramme ausschließlich für
 heute**, und nur für Gelände, bei denen im WLAN-Menü der Haken
 **Höhenwind-Diagramm** gesetzt ist **und** die heute mindestens **zwei**
 fliegbare Stunden haben. Eine einzelne passende Stunde reicht nicht, und
@@ -1546,7 +1546,8 @@ beim Blättern; es bleibt das Gruppenbild.
 
 ![Beispiel: Vorausschau Fluggelände für morgen und übermorgen](images/fluggelaende-vorausschau.png)
 
-**Vorausschau Fluggelände.** Die zweite Seite zeigt **morgen und
+**Vorausschau Fluggelände.** Am Ende der Gruppe, nach den Höhenwind-Diagrammen,
+zeigt die Vorausschau **morgen und
 übermorgen**, jeweils **09, 12, 15 und 18 Uhr**, mit denselben Zellen und
 derselben Sortierung. Ihr Titel trägt immer eine eigene Teilzählung:
 **Vorausschau Fluggelände Teil 1/1**, bei mehr als sechs Geländen **Teil

@@ -283,37 +283,50 @@ static bool hatched(const Pixels& plain, const Pixels& marked, int x, int y, int
 // Every group image carries its group's name and state along the bottom.
 static void checkSitesIntroList(const char* examples) {
   static flat::SitesView sites;
+  strcpy(sites.days[0].date, "2024-05-01");
+  for (auto& row : sites.today.rows) {
+    row.utcOffset = 0;
+    row.cells[0].flags = flat::SITE_CELL_FLYABLE;
+  }
   Pixels photo;
   memcpy(photo.data(), kLaunchSitesIntroImage, photo.size());
   Pixels empty = photo;
   PanelCanvas emptyPanel(empty.data());
-  flat::renderSitesIntroList(emptyPanel, sites);
+  flat::renderSitesIntroList(emptyPanel, sites, 1714550400);
   assert(empty == photo);
 
   sites.today.count = 3;
   strcpy(sites.today.rows[0].name, "Brauneck");
   strcpy(sites.today.rows[1].name, "Wallberg");
   strcpy(sites.today.rows[2].name, "Hochries");
-  const uint64_t initial = flat::sitesIntroListSignature(sites);
+  const uint64_t initial = flat::sitesIntroListSignature(sites, 1714550400);
   Pixels few = photo;
   PanelCanvas fewPanel(few.data());
-  flat::renderSitesIntroList(fewPanel, sites);
+  flat::renderSitesIntroList(fewPanel, sites, 1714550400);
   flat::renderGroupLabel(fewPanel, flat::GROUP_SITES, false);
   assert(shows(few, 522, 79, 2, "Brauneck"));
   assert(shows(few, 522, 102, 2, "Wallberg"));
   assert(shows(few, 522, 125, 2, "Hochries"));
   assert(sameArea(few, photo, 0, 0, 512, flat::GROUP_LABEL_TOP-2));
+  sites.today.rows[1].cells[0].flags = 0;
+  assert(flat::sitesIntroListSignature(sites, 1714550400) != initial);
+  Pixels filtered = photo;
+  PanelCanvas filteredPanel(filtered.data());
+  flat::renderSitesIntroList(filteredPanel, sites, 1714550400);
+  assert(shows(filtered, 522, 79, 2, "Brauneck"));
+  assert(shows(filtered, 522, 102, 2, "Hochries"));
+  sites.today.rows[1].cells[0].flags = flat::SITE_CELL_FLYABLE;
   strcpy(sites.today.rows[1].name, "Blomberg");
-  assert(flat::sitesIntroListSignature(sites) != initial);
+  assert(flat::sitesIntroListSignature(sites, 1714550400) != initial);
   strcpy(sites.today.rows[1].name, "Wallberg");
-  assert(flat::sitesIntroListSignature(sites) == initial);
+  assert(flat::sitesIntroListSignature(sites, 1714550400) == initial);
 
   sites.today.count = 15;
   for (int i = 0; i < sites.today.count; ++i)
     snprintf(sites.today.rows[i].name, sizeof(sites.today.rows[i].name), "Gelaende %02d", i+1);
   Pixels two = photo;
   PanelCanvas twoPanel(two.data());
-  flat::renderSitesIntroList(twoPanel, sites);
+  flat::renderSitesIntroList(twoPanel, sites, 1714550400);
   assert(shows(two, 440, 79, 1, "Gelaende 01"));
   assert(shows(two, 609, 79, 1, "Gelaende 09"));
   assert(shows(two, 609, 151, 1, "Gelaende 15"));
@@ -323,7 +336,7 @@ static void checkSitesIntroList(const char* examples) {
     snprintf(sites.today.rows[i].name, sizeof(sites.today.rows[i].name), "Gelaende %02d", i+1);
   Pixels many = photo;
   PanelCanvas manyPanel(many.data());
-  flat::renderSitesIntroList(manyPanel, sites);
+  flat::renderSitesIntroList(manyPanel, sites, 1714550400);
   flat::renderGroupLabel(manyPanel, flat::GROUP_SITES, true);
   assert(shows(many, 440, 79, 1, "Gelaende 01"));
   assert(shows(many, 440, 379, 1, "Gelaende 26"));

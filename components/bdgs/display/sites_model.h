@@ -415,8 +415,8 @@ uint32_t sitesForecastFingerprint(const Forecast& forecast);
 
 // Pages of the today / two-day lists; zero when a list is empty.
 int sitesPlanPageCount(const SitePlan& plan);
-// Pages of the launch-sites group: the today list, the two-day list, then
-// one diagram page per selected site in the order of the today list. A list
+// Pages of the launch-sites group: the today list, one diagram page per
+// selected site in today-list order, then the two-day list. A list
 // without rows has no page.
 int sitesPageCount(const SitesView& view);
 enum class SitesPageKind : uint8_t { None, Today, Ahead, Diagram };
@@ -427,12 +427,12 @@ struct SitesPagePosition {
 };
 SitesPagePosition sitesPagePosition(const SitesView& view, int page);
 
-// The sitting image means no site is currently displayed for today; it is
-// not a verdict that flying conditions are bad.
-bool sitesTodayAssessedNoMatch(const SitesView& view);
+// Intro list and image use the same current-or-future hourly conditions.
+bool siteTodayStillFlyable(const SitesView& view, const SitePlanRow& row, int64_t now);
+bool sitesTodayAssessedNoMatch(const SitesView& view, int64_t now);
 // No watched site delivered a forecast for today: nothing could be checked.
 bool sitesTodayNoForecast(const SitesView& view);
-uint64_t sitesIntroListSignature(const SitesView& view);
+uint64_t sitesIntroListSignature(const SitesView& view, int64_t now);
 
 constexpr int SITES_ROSE_LABELS_PER_SIDE = 18;
 struct SitesRoseLabels {

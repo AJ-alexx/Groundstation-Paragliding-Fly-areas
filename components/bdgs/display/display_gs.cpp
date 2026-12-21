@@ -442,7 +442,7 @@ static void runPanel(void*) {
     const uint8_t pageGroup = flat::displayGroup(pageKind);
     if (!frame.notice.visible && pageGroup) {
       const bool variant = pageKind == flat::DisplayPageKind::SitesIntro ?
-          flat::sitesTodayAssessedNoMatch(frame.sites) :
+          flat::sitesTodayAssessedNoMatch(frame.sites, frame.now) :
           pageKind == flat::DisplayPageKind::DhvIntro ?
           frame.dhv.today == flat::DhvToday::None :
           pageKind == flat::DisplayPageKind::ReceptionIntro && flat::receptionImageActive(frame);
@@ -453,7 +453,7 @@ static void runPanel(void*) {
           flat::sitesTodayNoForecast(frame.sites) ? "Keine Prognosedaten" : nullptr;
       const int imageVariant = (variant ? 1 : 0) | (groupClosed ? 2 : 0) | (note ? 4 : 0);
       const uint64_t sitesSignature = pageKind == flat::DisplayPageKind::SitesIntro
-          ? flat::sitesIntroListSignature(frame.sites) : 0;
+          ? flat::sitesIntroListSignature(frame.sites, frame.now) : 0;
       // The image itself is unchanged; only the reception notes on it may be.
       const bool sameImage = imageOnPanel == pageKind && imageVariantOnPanel == imageVariant;
       if (sameImage && !headerChanged && sitesSignature == imageSitesSignatureOnPanel) {
@@ -479,7 +479,7 @@ static void runPanel(void*) {
                        PACKED_IMAGE(kLaunchSitesIntroImage));
         unpackImage(pixels, image);
         if (pageKind == flat::DisplayPageKind::SitesIntro)
-          flat::renderSitesIntroList(panel, frame.sites);
+          flat::renderSitesIntroList(panel, frame.sites, frame.now);
         flat::renderGroupLabel(panel, pageGroup, groupClosed, note, &header);
         // A change of the reception notes alone needs no full refresh.
         shown = flat_epaper_present(pixels, !sameImage);

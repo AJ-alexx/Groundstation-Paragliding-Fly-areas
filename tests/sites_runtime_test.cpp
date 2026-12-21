@@ -514,7 +514,7 @@ void checkViewAndInvalidation() {
   sitesFinishForecast(weatherRequest, &forecast, 10800000);
   sitesRead(view, LAT, LON, true, forecast);
   assert(view.days[0].matched == 0);
-  assert(flat::sitesTodayAssessedNoMatch(view));
+  assert(flat::sitesTodayAssessedNoMatch(view, 1700000010));
   forecast.days[0].winds[0].gust = 30;
   sitesFinishForecast(weatherRequest, &forecast, 10800000);
 

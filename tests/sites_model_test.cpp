@@ -475,22 +475,25 @@ void testPages() {
   // Nothing flyable: no page at all, and nothing to draw for any index.
   assert(sitesPageCount(view) == 0);
   assert(sitesPagePosition(view, 0).kind == SitesPageKind::None);
-  assert(sitesTodayAssessedNoMatch(view) && sitesTodayNoForecast(view));
+  assert(sitesTodayAssessedNoMatch(view, 1700000010) && sitesTodayNoForecast(view));
 
-  // Today list, two-day list, then the diagram pages in today's order.
+  // Today list, diagram pages in today's order, then the two-day list.
   view.today.count = 7;  // two parts
   view.ahead.count = 13; // three parts
   view.today.rows[1].hourly = 1;
   view.today.rows[4].hourly = 0;
   view.hourlyCount = 2;
   view.todayChecked = 9;
+  strcpy(view.days[0].date, "2023-11-15");
+  view.today.rows[0].utcOffset = 0;
+  view.today.rows[0].cells[0].flags = SITE_CELL_FLYABLE;
   assert(sitesPageCount(view) == 2 + 3 + 2);
-  assert(!sitesTodayAssessedNoMatch(view) && !sitesTodayNoForecast(view));
+  assert(!sitesTodayAssessedNoMatch(view, 1700000010) && !sitesTodayNoForecast(view));
   for (int page = 0; page < 7; ++page) {
     const SitesPagePosition at = sitesPagePosition(view, page);
     if (page < 2) assert(at.kind == SitesPageKind::Today && at.part == page && at.parts == 2);
-    else if (page < 5) assert(at.kind == SitesPageKind::Ahead && at.part == page-2 && at.parts == 3);
-    else assert(at.kind == SitesPageKind::Diagram && at.row == (page == 5 ? 1 : 4));
+    else if (page < 4) assert(at.kind == SitesPageKind::Diagram && at.row == (page == 2 ? 1 : 4));
+    else assert(at.kind == SitesPageKind::Ahead && at.part == page-4 && at.parts == 3);
   }
   assert(sitesPagePosition(view, 7).kind == SitesPageKind::None);
   assert(sitesPagePosition(view, -1).kind == SitesPageKind::None);
@@ -502,7 +505,31 @@ void testPages() {
   assert(sitesPagePosition(view, 0).kind == SitesPageKind::Ahead &&
          sitesPagePosition(view, 0).parts == 3);
   // Checked but nothing flyable: sitting pilot without the missing-data hint.
-  assert(sitesTodayAssessedNoMatch(view) && !sitesTodayNoForecast(view));
+  assert(sitesTodayAssessedNoMatch(view, 1700000010) && !sitesTodayNoForecast(view));
+}
+
+void testIntroRemainingHours() {
+  SitesView view;
+  strcpy(view.days[0].date, "2024-05-01");
+  view.today.count = 2;
+  view.today.rows[0].utcOffset = view.today.rows[1].utcOffset = 3600;
+  strcpy(view.today.rows[0].name, "Frueh");
+  strcpy(view.today.rows[1].name, "Spaeter");
+  view.today.rows[0].cells[0].flags = SITE_CELL_FLYABLE; // 09
+  view.today.rows[1].cells[3].flags = SITE_CELL_FLYABLE; // 12
+  const int64_t at0830utc = 1714550400 + 1800;
+  assert(siteTodayStillFlyable(view, view.today.rows[0], at0830utc));
+  assert(siteTodayStillFlyable(view, view.today.rows[1], at0830utc));
+  const uint64_t before = sitesIntroListSignature(view, at0830utc);
+  const int64_t at0930utc = at0830utc + 3600;
+  assert(!siteTodayStillFlyable(view, view.today.rows[0], at0930utc));
+  assert(siteTodayStillFlyable(view, view.today.rows[1], at0930utc));
+  assert(!sitesTodayAssessedNoMatch(view, at0930utc));
+  assert(before != sitesIntroListSignature(view, at0930utc));
+  assert(sitesTodayAssessedNoMatch(view, at0830utc + 4*3600));
+  assert(sitesTodayAssessedNoMatch(view, 0));
+  view.today.rows[1].utcOffset = INT32_MIN;
+  assert(sitesTodayAssessedNoMatch(view, at0930utc));
 }
 
 void testLocalForecasts() {
@@ -841,7 +868,7 @@ void testConsiderRain() {
   assert(view.today.rows[0].flyable == 5 && view.today.rows[1].flyable == 3);
   assert(view.today.rows[0].km < view.today.rows[1].km);
   assert(view.hourlyCount == 2 && view.ahead.count == 2);
-  assert(!sitesTodayAssessedNoMatch(view));
+  assert(!sitesTodayAssessedNoMatch(view, 1700000010));
 
   selection.considerRain = true;
   sitesComputeLocal(view, selection, true, LAT, LON, station, local, 2, 1700000010, &diagrams);
@@ -871,7 +898,7 @@ void testConsiderRain() {
   set(0, 0, 9, 61);
   sitesComputeLocal(view, selection, true, LAT, LON, station, local, 2, 1700000010, &diagrams);
   assert(view.today.count == 0 && view.hourlyCount == 0 && view.todayChecked == 2);
-  assert(sitesTodayAssessedNoMatch(view) && !sitesTodayNoForecast(view));
+  assert(sitesTodayAssessedNoMatch(view, 1700000010) && !sitesTodayNoForecast(view));
   // Switched off again: the old result returns unchanged.
   selection.considerRain = false;
   sitesComputeLocal(view, selection, true, LAT, LON, station, local, 2, 1700000010, &diagrams);
@@ -1215,6 +1242,7 @@ int main() {
   testSiteList();
   testFingerprint();
   testPages();
+  testIntroRemainingHours();
   testLocalForecasts();
   testSitePlans();
   testSunsetPlans();

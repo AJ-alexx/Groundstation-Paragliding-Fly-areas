@@ -2115,8 +2115,10 @@ static void sitesListPage(Adafruit_GFX& g, const SitesView& view, int part) {
   }
 }
 
-void renderSitesIntroList(Adafruit_GFX& g, const SitesView& sites) {
-  const int count = std::min<int>(sites.today.count, SITES_MAX_ACTIVE);
+void renderSitesIntroList(Adafruit_GFX& g, const SitesView& sites, int64_t now) {
+  int count = 0;
+  for (int i = 0; i < std::min<int>(sites.today.count, SITES_MAX_ACTIVE); ++i)
+    count += siteTodayStillFlyable(sites, sites.today.rows[i], now);
   if (!count) return;
   const bool twoColumns = count > 14;
   const int x = twoColumns ? 430 : 512;
@@ -2134,10 +2136,13 @@ void renderSitesIntroList(Adafruit_GFX& g, const SitesView& sites) {
   g.fillRoundRect(x, top, width, height, 6, WHITE);
   g.drawRoundRect(x, top, width, height, 6, BLACK);
   smallText(g, x+10, top+10, "Heute passend", 2);
-  for (int i = 0; i < shown; ++i) {
-    const int column = i/rows, row = i%rows;
+  int displayed = 0;
+  for (int i = 0; i < std::min<int>(sites.today.count, SITES_MAX_ACTIVE) && displayed < shown; ++i) {
+    if (!siteTodayStillFlyable(sites, sites.today.rows[i], now)) continue;
+    const int column = displayed/rows, row = displayed%rows;
     fitText(g, x+10+column*columnWidth, top+36+row*step,
             sites.today.rows[i].name, columnWidth-6, scale);
+    ++displayed;
   }
   if (overflow) {
     char remaining[32];
