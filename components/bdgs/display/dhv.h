@@ -13,6 +13,7 @@ void dhvGeneralTick();
 // requests" (HTTP 429) and its retry time has not passed.
 bool dhvRequestRefresh();
 bool dhvRefreshPending();
+bool dhvRefreshSucceeded();
 // Page counts for the next display snapshot.
 void dhvRead(flat::DhvView& view);
 // Flight lists for rendering; they stay valid until dhvUnlock().

@@ -152,12 +152,22 @@ static uint32_t publishedRevision = 0;
 static constexpr gpio_num_t PAGE_BUTTON_PIN = GPIO_NUM_3;
 static TaskHandle_t pageButtonTask = nullptr;
 static bool pageButtonEvent = false;
+static bool pageButtonLocked = true;
+static bool pageButtonBlocked = false;
 static QueueHandle_t pageButtonQueue = nullptr;
+
+static void setPageButtonLocked(bool locked) {
+  portENTER_CRITICAL(&panelStatusMux);
+  pageButtonLocked = locked;
+  if (locked && pageButtonEvent) pageButtonBlocked = true;
+  portEXIT_CRITICAL(&panelStatusMux);
+}
 
 static void IRAM_ATTR pageButtonIsr(void*) {
   gpio_intr_disable(PAGE_BUTTON_PIN);
   portENTER_CRITICAL_ISR(&panelStatusMux);
   pageButtonEvent = true;
+  if (pageButtonLocked) pageButtonBlocked = true;
   portEXIT_CRITICAL_ISR(&panelStatusMux);
   BaseType_t woken = pdFALSE;
   vTaskNotifyGiveFromISR(pageButtonTask, &woken);
@@ -205,17 +215,23 @@ void displayButtonStart(void* task) {
 
 bool displayButtonPoll() {
   static flat::PageButton button;
+  static flat::LoadingButtonGate gate;
   portENTER_CRITICAL(&panelStatusMux);
   const bool pending = pageButtonEvent;
+  const bool locked = pageButtonLocked || pageButtonBlocked;
   portEXIT_CRITICAL(&panelStatusMux);
   if (!pending) return false;
   const flat::PageButtonAction action = button.poll(gpio_get_level(PAGE_BUTTON_PIN) == 0,
                                                    millis());
-  if (action != flat::PageButtonAction::None &&
+  const bool accepted = gate.accept(locked, button.active());
+  if (accepted && action != flat::PageButtonAction::None &&
       xQueueSend(pageButtonQueue, &action, 0) != pdTRUE)
     ESP_LOGW("epaper", "Page button queue full; command not accepted");
   portENTER_CRITICAL(&panelStatusMux);
-  if (!button.active()) pageButtonEvent = false;
+  if (!button.active()) {
+    pageButtonEvent = false;
+    pageButtonBlocked = false;
+  }
   portEXIT_CRITICAL(&panelStatusMux);
   if (!button.active()) {
     const esp_err_t err = gpio_intr_enable(PAGE_BUTTON_PIN);
@@ -297,6 +313,7 @@ static void runPanel(void*) {
   flat::RefreshRequest refresh;
   flat::LoadingScreen loading;
   loading.start(millis(), true);
+  setPageButtonLocked(true);
   bool haveFrame = false;
   flat::SitesPageTimer sitesTimer;
   flat::DisplayPageKind imageOnPanel = flat::DisplayPageKind::Empty;
@@ -312,6 +329,7 @@ static void runPanel(void*) {
   if (!pixels || esp_pm_lock_create(ESP_PM_NO_LIGHT_SLEEP, 0, "epaper", &awake) != ESP_OK) {
     ESP_LOGE("epaper", "Cannot allocate framebuffer or power-management lock");
     free(pixels);
+    setPageButtonLocked(false);
     setPanelState(PanelState::Error);
     panelTaskHandle = nullptr;
     vTaskDelete(nullptr);
@@ -325,6 +343,8 @@ static void runPanel(void*) {
     } else haveFrame = true;
     if (!frame.config.enabled) {
       loading.cancel();
+      if (pageButtonQueue) xQueueReset(pageButtonQueue);
+      setPageButtonLocked(false);
       mapsRequest(frame);
       if (initialized && !faulted) {
         esp_pm_lock_acquire(awake);
@@ -350,6 +370,7 @@ static void runPanel(void*) {
     bool buttonChanged = false;
     flat::PageButtonAction action;
     while (pageButtonQueue && xQueueReceive(pageButtonQueue, &action, 0) == pdTRUE) {
+      if (loading.active()) continue;
       frame.notice = notice;
       frame.sequence = sequence;
       navigation.apply(frame, action, true);
@@ -373,6 +394,8 @@ static void runPanel(void*) {
       ognRequestReconnect();
       refresh.triggered(blocked);
       loading.start(millis(), false);
+      setPageButtonLocked(true);
+      if (pageButtonQueue) xQueueReset(pageButtonQueue);
       ESP_LOGI("epaper", "Refresh of the online data requested (blocked sources 0x%X)", blocked);
     }
     const uint8_t pending = refreshPending();
@@ -403,7 +426,10 @@ static void runPanel(void*) {
               widgetReady && dhvReady &&
               sitesInitialLoadComplete(frame.lat, frame.lon, frame.stationValid);
         } else {
-          complete = !pending && widgetLocked && dhvLocked && !running &&
+          complete = !pending && widgetReady && dhvReady && !running &&
+              forecastRefreshSucceeded() && widgetsRefreshSucceeded(frame.config.widgets) &&
+              dhvRefreshSucceeded() &&
+              sitesInitialLoadComplete(frame.lat, frame.lon, frame.stationValid, true) &&
               !forecastSiteRequestInProgress();
         }
       }
@@ -421,6 +447,8 @@ static void runPanel(void*) {
           faulted = !shown;
           if (faulted) {
             ESP_LOGE("epaper", "Display failed while showing loading screen");
+            loading.cancel();
+            setPageButtonLocked(false);
             setPanelState(PanelState::Error);
           } else {
             loading.drawn();
@@ -433,6 +461,7 @@ static void runPanel(void*) {
         }
         continue;
       }
+      setPageButtonLocked(false);
     }
     const auto header = flat::receptionHeader(frame);
     const bool headerChanged = header.radarCount != lastHeader.radarCount ||

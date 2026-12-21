@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class LoadingScreenTest(unittest.TestCase):
-    def test_completion_and_four_minute_limit(self):
+    def test_completion_and_five_minute_limit(self):
         with tempfile.TemporaryDirectory() as directory:
             binary = Path(directory) / "loading_screen"
             subprocess.run([

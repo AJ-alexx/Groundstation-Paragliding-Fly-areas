@@ -988,6 +988,22 @@ void checkLaunchColumns() {
   assert(sitesNextForecast(siteLat, siteLon, true, 1000, eu) && eu.kind == Kind::ColumnEU);
   sitesFinishColumn(eu, &columnEU, flat::FORECAST_REFRESH_MS);
   assert(sitesInitialLoadComplete(siteLat, siteLon, true));
+  sitesRequestRefresh();
+  assert(sitesInitialLoadComplete(siteLat, siteLon, true));
+  assert(!sitesInitialLoadComplete(siteLat, siteLon, true, true));
+  assert(sitesNextForecast(siteLat, siteLon, true, 2000, ask));
+  assert(!sitesInitialLoadComplete(siteLat, siteLon, true, true));
+  sitesFinishForecast(ask, &forecastB, flat::FORECAST_REFRESH_MS, &timeline);
+  assert(!sitesInitialLoadComplete(siteLat, siteLon, true, true));
+  assert(sitesNextForecast(siteLat, siteLon, true, 2000, d2) && d2.kind == Kind::ColumnD2);
+  sitesFinishColumn(d2, &columnD2, flat::FORECAST_REFRESH_MS);
+  assert(!sitesInitialLoadComplete(siteLat, siteLon, true, true));
+  assert(sitesNextForecast(siteLat, siteLon, true, 2000, eu) && eu.kind == Kind::ColumnEU);
+  sitesFinishColumn(eu, nullptr, 300000);
+  assert(!sitesInitialLoadComplete(siteLat, siteLon, true, true));
+  assert(sitesNextForecast(siteLat, siteLon, true, 302000, eu) && eu.kind == Kind::ColumnEU);
+  sitesFinishColumn(eu, &columnEU, flat::FORECAST_REFRESH_MS);
+  assert(sitesInitialLoadComplete(siteLat, siteLon, true, true));
 }
 
 void checkFullSelection() {

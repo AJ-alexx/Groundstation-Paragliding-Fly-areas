@@ -40,7 +40,8 @@ void sitesCancelRefresh();
 int sitesRefreshPending();
 // Whether every currently watched site's initial forecast and available-height
 // wind models have been loaded, not merely queued or attempted.
-bool sitesInitialLoadComplete(double latitude, double longitude, bool stationValid);
+bool sitesInitialLoadComplete(double latitude, double longitude, bool stationValid,
+                              bool refreshed = false);
 // Text blocks for the ntfy commands "Fluggelände heute" (day 0) and
 // "Fluggelände morgen" (day 1), from the stored per-site forecasts. Fetches
 // nothing. False when the service is busy or not available.

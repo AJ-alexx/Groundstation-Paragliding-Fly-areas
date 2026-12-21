@@ -4,6 +4,15 @@
 #include <memory>
 
 int main() {
+  static_assert(flat::LOADING_SCREEN_LIMIT_MS == 300000);
+  flat::LoadingButtonGate gate;
+  assert(gate.accept(false, true));
+  assert(!gate.accept(true, true));
+  assert(!gate.accept(false, true));
+  assert(!gate.accept(false, false));
+  assert(gate.accept(false, true));
+  assert(!gate.accept(true, false));
+  assert(gate.accept(false, false));
   flat::LoadingScreen loading;
   assert(!loading.shouldShow(0, false));
   loading.start(1000, true);

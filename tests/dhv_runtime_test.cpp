@@ -752,6 +752,7 @@ int main() {
     dhvGeneralTick();
     assert(requested.size() == before && !dhvRefreshPending());  // nothing due
     assert(dhvRequestRefresh() && dhvRequestRefresh() && dhvRefreshPending());
+    assert(!dhvRefreshSucceeded());
     assert(requested.size() == before);  // the request itself fetches nothing
     answers.push_back(list(flights("2026-07-27", 3, 31000, 50), 3));
     answers.push_back(list(flights("2026-07-27", 3, 32000, 50), 3));
@@ -759,8 +760,10 @@ int main() {
     dhvTick();
     dhvTick();
     assert(dhvRefreshPending());  // the general list is still open
+    assert(!dhvRefreshSucceeded());
     dhvGeneralTick();
     assert(requested.size() == before + 3 && !dhvRefreshPending());
+    assert(dhvRefreshSucceeded());
     dhvTick();
     dhvTick();
     dhvGeneralTick();
@@ -792,6 +795,7 @@ int main() {
     dhvUnlock();
     const size_t limitedAt = requested.size();
     assert(!dhvRequestRefresh());        // blocked: reported, not hidden
+    assert(!dhvRefreshSucceeded());
     dhvGeneralTick();
     assert(requested.size() == limitedAt);  // the limited list was not asked
     answers.push_back(list(flights("2026-07-27", 3, 31000, 50), 3));
@@ -799,6 +803,7 @@ int main() {
     dhvTick();
     dhvTick();
     assert(requested.size() == limitedAt + 2 && !dhvRefreshPending());
+    assert(!dhvRefreshSucceeded());
     // After its retry time the list loads by itself and can be asked again.
     clockMs += flat::DHV_RETRY_MS;
     answers.push_back(list(flights("2026-07-26", 13, 21000, 100), 13));

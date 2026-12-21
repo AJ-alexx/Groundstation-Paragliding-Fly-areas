@@ -467,10 +467,12 @@ int main() {
   assert(run(60, 0) == 1 && !forecastRefreshPending());
   // With too little internal RAM it waits as well and stays open.
   assert(forecastRequestRefresh());
+  assert(!forecastRefreshSucceeded());
   freeInternal = flat::FETCH_INTERNAL_FLOOR - 1;
   assert(run(60, 0) == 0 && forecastRefreshPending());
   freeInternal = flat::FETCH_INTERNAL_FLOOR;
   assert(run(60, 0) == 1 && !forecastRefreshPending());
+  assert(forecastRefreshSucceeded());
   // Under live reception it keeps the spacing like every weather fetch.
   tracking = true;
   flat::fetchPacer().finished(clockMs);
@@ -484,6 +486,7 @@ int main() {
   siteRefreshRequests = siteRefreshCancels = 0;
   assert(forecastRequestRefresh() && siteRefreshRequests == 1);
   assert(run(60, 0) == 1 && siteRefreshCancels == 1 && !forecastRefreshPending());
+  assert(!forecastRefreshSucceeded());
   httpStatus = 200;
   assert(!forecastRequestRefresh() && !forecastRefreshPending() && siteRefreshRequests == 1);
   assert(run(600, 300) == 0 && !forecastRefreshPending());   // asked again within the hour

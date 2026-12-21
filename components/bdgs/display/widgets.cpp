@@ -34,6 +34,7 @@ struct CachedWidget {
   uint32_t receivedMs = 0, attemptedMs = 0, retryMs = 0;
   bool attempted = false, loading = false;
   bool refresh = false;  // asked to fetch again now, not started yet
+  bool refreshSucceeded = false;
   uint32_t holfuyGeneration = 0;
   char error[96] = {};
 };
@@ -309,6 +310,7 @@ void runWidgets(void*) {
         free(item.pixels);
         item.pixels = pixels;
         item.receivedMs = millis();
+        item.refreshSucceeded = true;
         if (requested.provider) {
           item.measurementTime = measurementTime;
         }
@@ -335,6 +337,7 @@ void widgetsRequestRefresh() {
   xSemaphoreTake(mutex, portMAX_DELAY);
   for (CachedWidget& item : storage->cache) {
     if (!item.key.station) continue;
+    item.refreshSucceeded = false;
     // Due at once; the worker still loads one widget per pass.
     if (item.key.provider && item.attempted && millis() - item.attemptedMs < 60000)
       item.retryMs = 60000;
@@ -343,6 +346,18 @@ void widgetsRequestRefresh() {
     item.refresh = true;
   }
   xSemaphoreGive(mutex);
+}
+
+bool widgetsRefreshSucceeded(const flat::WidgetSettings& settings) {
+  if (!mutex || !storage || xSemaphoreTake(mutex, pdMS_TO_TICKS(50)) != pdTRUE) return false;
+  bool ready = true;
+  for (int i = 0; i < flat::MAX_WIDGETS; ++i) {
+    if (settings.slots[i].station &&
+        (!flat::sameWidget(settings.slots[i], storage->cache[i].key) ||
+         !storage->cache[i].refreshSucceeded)) ready = false;
+  }
+  xSemaphoreGive(mutex);
+  return ready;
 }
 
 bool widgetsRefreshPending() {

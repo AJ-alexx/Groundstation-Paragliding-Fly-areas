@@ -177,7 +177,7 @@ struct SiteRow {
 constexpr int SITE_WIND_MODELS = 2;  // ICON-D2, ICON-EU
 struct SiteFetchState {
   uint32_t attemptedMs = 0, retryMs = 0;
-  bool attempted = false, failed = false;
+  bool attempted = false, failed = false, refreshSucceeded = false;
 };
 // The last successfully fetched forecast of one watched site. A failed,
 // empty or invalid fetch never changes `forecast`; only a later successful
@@ -191,6 +191,7 @@ struct SiteForecast {
   uint32_t attemptedMs = 0, retryMs = 0;
   bool attempted = false;
   bool failed = false;  // the latest finished fetch did not deliver a forecast
+  bool refreshSucceeded = false;
   bool refresh = false;  // asked to fetch again now ("Jetzt aktualisieren"), not started yet
   // The wind columns of ICON-D2 and ICON-EU above the model cell nearest to
   // the site, each from its own request and kept like `forecast`: a failed

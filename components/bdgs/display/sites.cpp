@@ -474,6 +474,7 @@ bool sitesNextForecast(double latitude, double longitude, bool stationValid,
         if (cached->attempted && nowMs - cached->attemptedMs < cached->retryMs) continue;
         cached->refresh = false;
         cached->attempted = true;
+        cached->refreshSucceeded = false;
         cached->attemptedMs = nowMs;
         cached->retryMs = 300000;
         request.kind = flat::SiteFetchKind::Weather;
@@ -486,6 +487,7 @@ bool sitesNextForecast(double latitude, double longitude, bool stationValid,
         flat::SiteFetchState& fetch = cached->columnFetch[model];
         if (fetch.attempted && nowMs - fetch.attemptedMs < fetch.retryMs) continue;
         fetch.attempted = true;
+        fetch.refreshSucceeded = false;
         fetch.attemptedMs = nowMs;
         fetch.retryMs = 300000;
         request.kind = model ? flat::SiteFetchKind::ColumnEU : flat::SiteFetchKind::ColumnD2;
@@ -508,6 +510,7 @@ void sitesFinishForecast(const SiteForecastRequest& request, const flat::Forecas
       continue;
     entry.retryMs = retryMs;
     entry.failed = !forecast;
+    entry.refreshSucceeded = forecast != nullptr;
     // Only a successful fetch replaces the stored forecast of this site.
     if (forecast) {
       entry.forecast = *forecast;
@@ -533,6 +536,7 @@ void sitesFinishColumn(const SiteForecastRequest& request, const flat::SiteWindC
       continue;
     entry.columnFetch[model].retryMs = retryMs;
     entry.columnFetch[model].failed = !column;
+    entry.columnFetch[model].refreshSucceeded = column != nullptr;
     if (column) {
       entry.columns[model] = *column;
       flat::siteResolveLaunch(entry);
@@ -551,10 +555,14 @@ void sitesRequestRefresh() {
     // "Not attempted yet" is what makes a site due; its forecast stays in
     // use until the new one has loaded.
     entry.attempted = false;
+    entry.refreshSucceeded = false;
     entry.refresh = true;
     // Its wind columns are due again as well. They follow the forecast and
     // are not counted on their own in sitesRefreshPending().
-    for (auto& fetch : entry.columnFetch) fetch.attempted = false;
+    for (auto& fetch : entry.columnFetch) {
+      fetch.attempted = false;
+      fetch.refreshSucceeded = false;
+    }
   }
   xSemaphoreGive(mutex);
 }
@@ -574,7 +582,7 @@ int sitesRefreshPending() {
   return pending;
 }
 
-bool sitesInitialLoadComplete(double latitude, double longitude, bool stationValid) {
+bool sitesInitialLoadComplete(double latitude, double longitude, bool stationValid, bool refreshed) {
   if (!state || xSemaphoreTake(mutex, pdMS_TO_TICKS(50)) != pdTRUE) return false;
   if (!state->selection.enabled) { xSemaphoreGive(mutex); return true; }
   if (!stationValid) { xSemaphoreGive(mutex); return false; }
@@ -588,11 +596,14 @@ bool sitesInitialLoadComplete(double latitude, double longitude, bool stationVal
     for (const auto& entry : state->forecasts)
       if (entry.id == site.id && entry.latE6 == site.latE6 && entry.lonE6 == site.lonE6 &&
           entry.elevationM == site.elevationM) { found = &entry; break; }
-    if (!found || !found->forecast.available || !found->timeline.available) {
+    if (!found || !found->forecast.available || !found->timeline.available ||
+        (refreshed && (!found->attempted || !found->refreshSucceeded))) {
       ready = false;
     } else if (site.elevationM != flat::SITE_ELEVATION_UNKNOWN) {
-      for (const auto& column : found->columns)
-        if (!column.available) ready = false;
+      for (int model = 0; model < flat::SITE_WIND_MODELS; ++model)
+        if (!found->columns[model].available ||
+            (refreshed && (!found->columnFetch[model].attempted ||
+                           !found->columnFetch[model].refreshSucceeded))) ready = false;
     }
   }
   xSemaphoreGive(mutex);

@@ -48,6 +48,7 @@ std::atomic<uint32_t> rateLimitAt{0};
 // "Jetzt aktualisieren": the station forecast is due now; `refreshOpen`
 // until an attempt for it has really been made.
 std::atomic<bool> stationRefresh{false}, refreshOpen{false};
+std::atomic<bool> refreshSucceeded{false};
 std::atomic<bool> siteRequestInProgress{false};
 
 void weatherThrottled() {
@@ -230,7 +231,10 @@ void runForecast(void*) {
       xSemaphoreTake(mutex, portMAX_DELAY);
       cache.fetching = false;
       if (sameLocation) {
-        if (ok) cache = next;
+        if (ok) {
+          cache = next;
+          refreshSucceeded = true;
+        }
         else snprintf(cache.error, sizeof(cache.error), "%s", error);
       }
       xSemaphoreGive(mutex);
@@ -380,6 +384,7 @@ void forecastBegin() {
 }
 
 bool forecastRequestRefresh() {
+  refreshSucceeded = false;
   // Within the hour after "too many requests" nothing is asked for.
   if (!mutex || rateLimited) return false;
   refreshOpen = true;
@@ -389,6 +394,7 @@ bool forecastRequestRefresh() {
 }
 
 bool forecastRefreshPending() { return refreshOpen; }
+bool forecastRefreshSucceeded() { return refreshSucceeded; }
 bool forecastSiteRequestInProgress() { return siteRequestInProgress; }
 
 void forecastSiteNote(char* output, size_t size) {

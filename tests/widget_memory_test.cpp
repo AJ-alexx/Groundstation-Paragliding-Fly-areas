@@ -191,6 +191,7 @@ int main(int argc, char** argv) {
   widgetsUnlock();
   widgetsRequestRefresh();
   assert(widgetsRefreshPending());
+  assert(!widgetsRefreshSucceeded(settings));
   assert(storage->cache[0].retryMs == 60000 && storage->cache[6].retryMs == 60000);
   printf("WidgetStorage: %zu bytes; fixed caches: %zu bytes\n", sizeof(WidgetStorage),
          sizeof(storage->cache) + sizeof(storage->windbirds) + sizeof(storage->holfuy));

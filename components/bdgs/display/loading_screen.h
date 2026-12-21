@@ -6,11 +6,24 @@
 
 namespace flat {
 
-constexpr uint32_t LOADING_SCREEN_LIMIT_MS = 4 * 60 * 1000;
+constexpr uint32_t LOADING_SCREEN_LIMIT_MS = 5 * 60 * 1000;
+
+class LoadingButtonGate {
+ public:
+  bool accept(bool loading, bool buttonActive) {
+    if (loading) suppressed_ = true;
+    const bool accepted = !suppressed_;
+    if (!buttonActive) suppressed_ = false;
+    return accepted;
+  }
+ private:
+  bool suppressed_ = false;
+};
 
 inline bool loadingWidgetsReady(const Snapshot& snapshot) {
   for (int i = 0; i < MAX_WIDGETS; ++i)
-    if (snapshot.config.widgets.slots[i].station && !snapshot.widgets[i].pixels) return false;
+    if (snapshot.config.widgets.slots[i].station &&
+        !snapshot.widgets[i].pixels) return false;
   return true;
 }
 

@@ -1018,9 +1018,11 @@ Was dabei gilt:
 
 - Beim Neustart zeigt das Display ein Ladebild, bis die Stationsvorhersage,
   die eingerichteten Widgets, DHV-XC-Listen und die Ortsprognosen der
-  beobachteten Gelaende samt verfuegbaren Hoehenwindmodellen geladen sind.
-  Auch beim manuellen Aktualisieren erscheint das Ladebild. Spaetestens nach
-  vier Minuten schaltet das Display weiter; fehlende Daten werden wie bisher
+  beobachteten Gelaende samt beiden Hoehenwindmodellen bei bekannter Starthoehe
+  geladen sind. Auch beim manuellen Aktualisieren bleibt es bis zur erfolgreichen
+  Aktualisierung dieser Daten sichtbar. Waehrend des Ladebilds sind die
+  Displaytasten gesperrt. Spaetestens nach fuenf Minuten schaltet das Display
+  weiter; fehlende Daten werden nach den bestehenden Abruf- und Wiederholungsregeln
   im Hintergrund nachgeladen. Funkempfang und Weiterleitung laufen waehrenddessen.
 - Der Doppelklick **fordert nur an**. Geladen wird wie sonst auch:
   nacheinander, über dieselben Abläufe, mit denselben Schutzregeln (WLAN,

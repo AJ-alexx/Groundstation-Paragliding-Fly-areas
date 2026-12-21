@@ -45,6 +45,7 @@ struct Slot {
   uint32_t attemptedMs = 0, retryMs = 0, generation = 0;
   bool attempted = false, loading = false;
   bool refresh = false;  // asked to fetch again now ("Jetzt aktualisieren"), not finished yet
+  bool refreshSucceeded = false;
   bool limited = false;  // the last answer was HTTP 429: wait out the retry time
   char error[96] = {};
 };
@@ -475,6 +476,7 @@ static void dhvTickList(bool general) {
     if (ok) {
       slot.list = *list;
       slot.loaded = true;
+      slot.refreshSucceeded = true;
       slot.fetched = time(nullptr);
       slot.error[0] = '\0';
     } else if (!busy || !slot.loaded || general) {
@@ -500,6 +502,7 @@ bool dhvRequestRefresh() {
   xSemaphoreTake(mutex, portMAX_DELAY);
   const uint32_t now = millis();
   const auto ask = [&](Slot& slot) {
+    slot.refreshSucceeded = false;
     // After "too many requests" the list waits out its retry time.
     if (slot.limited && slot.attempted && now-slot.attemptedMs < slot.retryMs) {
       blocked = true;
@@ -515,6 +518,15 @@ bool dhvRequestRefresh() {
   ask(state->general);
   xSemaphoreGive(mutex);
   return !blocked;
+}
+
+bool dhvRefreshSucceeded() {
+  if (!state || xSemaphoreTake(mutex, pdMS_TO_TICKS(50)) != pdTRUE) return false;
+  bool ready = state->general.refreshSucceeded;
+  for (int i = 0; i < flat::DHV_CLUBS; ++i)
+    if (state->config.clubs[i].id[0] && !state->slots[i].refreshSucceeded) ready = false;
+  xSemaphoreGive(mutex);
+  return ready;
 }
 
 bool dhvRefreshPending() {
