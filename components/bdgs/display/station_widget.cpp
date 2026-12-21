@@ -193,7 +193,16 @@ std::string stationWidgetSvg(unsigned provider, uint32_t station, const StationH
     if (history.samples[i].gust > highest) highest = history.samples[i].gust;
     if (history.samples[i].speed > highest) highest = history.samples[i].speed;
   }
-  svg += "<line x1=\"22\" y1=\"132\" x2=\"320\" y2=\"132\" stroke=\"#000\" stroke-width=\"0.5\"/>";
+  highest = ceilf(highest / 10) * 10;
+  snprintf(line, sizeof(line),
+           "<text x=\"1\" y=\"72\" font-size=\"7\">%.0f</text>"
+           "<text x=\"1\" y=\"103\" font-size=\"7\">%.0f</text>"
+           "<text x=\"1\" y=\"132\" font-size=\"7\">0</text>"
+           "<line x1=\"22\" y1=\"70\" x2=\"320\" y2=\"70\" stroke=\"#bbb\" stroke-width=\"0.5\"/>"
+           "<line x1=\"22\" y1=\"101\" x2=\"320\" y2=\"101\" stroke=\"#bbb\" stroke-width=\"0.5\"/>"
+           "<line x1=\"22\" y1=\"132\" x2=\"320\" y2=\"132\" stroke=\"#000\" stroke-width=\"0.5\"/>",
+           highest, highest / 2);
+  svg += line;
   for (unsigned i = 0; i < history.count; ++i) {
     const StationMeasurement& point = history.samples[i];
     const int64_t age = latest.timestamp - point.timestamp;

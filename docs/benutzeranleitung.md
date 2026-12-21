@@ -679,7 +679,8 @@ Holfuy- und Windbird-Widgets zeigen Wind, Boee, Richtung und Messzeit sowie
 einen 30-Minuten-Verlauf mit Richtungspfeilen. Die Messdaten werden
 normalerweise alle fuenf Minuten abgerufen; bis zu fuenf Holfuy-Stationen
 werden dabei zusammen abgefragt. Die Pfeile zeigen, **wohin** der Wind weht,
-die Richtungsangabe dagegen, **woher** er kommt.
+die Richtungsangabe dagegen, **woher** er kommt. Die Hoehenskala der
+Verlaufsbalken zeigt km/h; schwarze Balken stehen fuer Wind, graue fuer Boeen.
 Der Verlauf wird im Arbeitsspeicher gesammelt: Nach einem Neustart oder
 Stationswechsel fuellt er sich erst wieder, fehlende Messungen bleiben Luecken.
 Die Verlaufsskala endet bei der letzten Messung, nicht unbedingt bei der
